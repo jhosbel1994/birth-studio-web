@@ -1,65 +1,49 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { subscribeCotizaciones, subscribeGastos, subscribePagos, subscribeInventario, syncPublicStats, ensureAcceptedDeposit, ensureCompletedPayment, saveCotizacion } from '../utils/storage'
 import { clp, fechaCorta, ESTADOS } from '../utils/formatters'
+import { identidadCliente } from '../utils/clienteIdentidad'
+import { resumenOperativo } from '../utils/resumenOperativo'
 import { shouldAutoReject, autoRejectedQuote } from '../utils/cotizacionesWorkflow'
-import {
-  TrendingUp, FileText, Clock, CheckCircle, XCircle, DollarSign,
-  Calculator, Users, ScrollText, Wallet, AlertTriangle,
-} from 'lucide-react'
+import { estadoStock } from './Inventario'
+import { ArrowRight, CalendarDays, Clock, Package, Plus, Wallet } from 'lucide-react'
 
-function StatCard({ label, value, sub, color, blob, icon: Icon }) {
-  return (
-    <div className="glass-panel rounded-widget p-5 md:p-6 flex flex-col justify-between h-32 md:h-40 relative overflow-hidden group">
-      <div className={`absolute -right-4 -top-4 w-24 h-24 rounded-full blur-xl transition-colors ${blob || 'bg-primary/5 group-hover:bg-primary/10'}`} />
-      <div className="relative z-10 flex items-start justify-between">
-        <div>
-          <p className="text-[10px] text-on-surface-variant font-dm uppercase tracking-wider mb-1">{label}</p>
-          <p className={`font-barlow text-2xl md:text-3xl font-bold ${color || 'text-on-surface'}`}>{value}</p>
-        </div>
-        {Icon && <Icon size={16} className="text-on-surface-variant" />}
-      </div>
-      {sub && <p className="relative z-10 text-[11px] text-on-surface-variant/80 font-dm">{sub}</p>}
-    </div>
-  )
+const action = 'studio-control inline-flex min-h-10 items-center justify-center gap-2 px-3.5 text-sm font-semibold'
+const link = 'inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline'
+const row = 'flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50'
+const muted = 'text-sm text-slate-600'
+const nombre = c => identidadCliente(null, c).principal
+
+function QuoteLink({ quote, mode, children, className }) {
+  return <Link to="/cotizaciones" state={{ quoteId: quote.id, open: mode }} className={className}>{children}</Link>
 }
 
-function MobileQuickNav({ navigate }) {
-  const items = [
-    { to: '/cotizador', label: 'Cotizador', icon: Calculator, primary: true },
-    { to: '/clientes', label: 'Clientes', icon: Users },
-    { to: '/cotizaciones', label: 'Cotizaciones', icon: FileText },
-    { to: '/contratos', label: 'Contratos', icon: ScrollText },
-    { to: '/gastos', label: 'Finanzas', icon: Wallet },
-  ]
+function Metric({ label, value, caption, icon: Icon, to, onClick }) {
+  const content = (
+    <>
+      <span className="flex items-center gap-2 text-sm font-medium text-slate-600"><Icon size={16} aria-hidden="true" />{label}</span>
+      <strong className="mt-2 block text-2xl leading-tight tracking-tight tabular-nums">{value}</strong>
+      <span className="mt-1 block text-xs text-slate-600">{caption}</span>
+    </>
+  )
+  const classes = 'studio-surface min-w-0 px-4 py-3.5 md:px-5 md:py-4'
+  return to ? <Link to={to} className={`${classes} block hover:border-slate-400`}>{content}</Link> : onClick ? <button type="button" onClick={onClick} className={`${classes} text-left hover:border-slate-400`}>{content}</button> : <div className={classes}>{content}</div>
+}
 
+function PanelHeading({ title, right }) {
   return (
-    <div className="md:hidden grid grid-cols-2 gap-2 mb-5">
-      {items.map(({ to, label, icon: Icon, primary }) => (
-        <button
-          key={to}
-          type="button"
-          onClick={() => navigate(to)}
-          className={`h-12 rounded-full border flex items-center justify-center gap-2 text-sm font-dm font-medium ${
-            primary
-              ? 'col-span-2 bg-primary border-primary text-on-primary shadow-lg shadow-primary/20'
-              : 'glass-panel border-white/50 text-on-surface active:border-primary'
-          }`}
-        >
-          <Icon size={17} strokeWidth={2} />
-          {label}
-        </button>
-      ))}
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5">
+      <h2 className="text-base font-bold">{title}</h2>
+      {right}
     </div>
   )
 }
 
 export default function Dashboard() {
-  const navigate = useNavigate()
-  const [cotizaciones, setCotizaciones] = useState([])
-  const [gastos, setGastos] = useState([])
-  const [pagos, setPagos] = useState([])
-  const [inventario, setInventario] = useState([])
+  const [cotizaciones, setCotizaciones] = useState(null)
+  const [gastos, setGastos] = useState(null)
+  const [pagos, setPagos] = useState(null)
+  const [inventario, setInventario] = useState(null)
   const [loaded, setLoaded] = useState(false)
   const [expiryTick, setExpiryTick] = useState(() => Date.now())
   const depositsChecked = useRef(new Set())
@@ -100,198 +84,153 @@ export default function Dashboard() {
     })
   }, [loaded, cotizaciones, expiryTick])
 
-  const mes = new Date().getMonth()
-  const año = new Date().getFullYear()
-  const mesStr = `${año}-${String(mes + 1).padStart(2, '0')}` // 'YYYY-MM' del mes actual
-  // Las fechas 'YYYY-MM-DD' (pagos/gastos) se comparan por prefijo — igual que
-  // la página Gastos — para no correrse de mes por zona horaria (new Date()
-  // parsearía la fecha como UTC y en Chile caería al mes anterior). Los
-  // timestamps completos (createdAt) sí usan Date en hora local.
-  const enMes = (d) => {
-    if (typeof d === 'string' && d.length === 10) return d.slice(0, 7) === mesStr
-    const x = new Date(d); return x.getMonth() === mes && x.getFullYear() === año
-  }
+  const ahora = new Date(expiryTick)
+  const hoyLocal = ahora.toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' })
+  const periodo = ahora.toLocaleDateString('es-CL', { month: 'long', year: 'numeric', timeZone: 'America/Santiago' })
+  const fechaHoy = ahora.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Santiago' })
+  const resumen = resumenOperativo(cotizaciones || [], pagos || [], gastos || [], hoyLocal)
 
-  const porAceptar = cotizaciones.filter(c => c.estado === 'por_aceptar').length
-  const aceptadas = cotizaciones.filter(c => ['aceptada', 'terminada'].includes(c.estado)).length
-  const rechazadas = cotizaciones.filter(c => c.estado === 'rechazada').length
-
-  // Sincroniza el contador público que lee bspublicidad.cl ("+180 Proyectos
-  // realizados" = 180 histórico + esta cifra). Se omite hasta que la
-  // suscripción trae datos reales, para no pisar el contador con un 0
-  // transitorio del primer render.
+  // El contador público conserva exactamente la fórmula anterior.
+  const aceptadas = resumen.enCurso + resumen.terminadas
   useEffect(() => {
     if (loaded) syncPublicStats(aceptadas).catch(() => {})
   }, [loaded, aceptadas])
 
-  // Ingresos = pagos/abonos realmente recibidos este mes (misma base que la
-  // página Gastos & Finanzas, para que ambas cifras coincidan).
-  const ingresosMes = pagos.filter(p => enMes(p.fecha)).reduce((s, p) => s + (p.monto || 0), 0)
-  const gastosMes = gastos.filter(g => enMes(g.fecha)).reduce((s, g) => s + (g.monto || 0), 0)
-  const gananciaNeta = ingresosMes - gastosMes
-
-  // Pipeline: total comprometido en cotizaciones aceptadas este mes.
-  const aceptadoMes = cotizaciones
-    .filter(c => ['aceptada', 'terminada'].includes(c.estado) && enMes(c.createdAt))
-    .reduce((s, c) => s + (c.total || 0), 0)
-
-  const ultimas5 = [...cotizaciones]
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, 5)
-
-  const proximas = cotizaciones
-    .filter(c => c.estado === 'aceptada' && c.fechaEntrega && new Date(c.fechaEntrega) >= new Date())
-    .sort((a, b) => new Date(a.fechaEntrega) - new Date(b.fechaEntrega))
-    .slice(0, 4)
-
-  // Materiales que necesitan atención según el semáforo (rojo o amarillo).
-  // Misma regla que estadoStock() en Inventario: verde=óptimo, rojo=crítico.
-  const materialesPorReponer = inventario.filter(i => {
-    const c = i.cantidad || 0, rojo = i.stockMinimo || 0, verde = i.stockVerde || 0
-    if (verde > 0 && c >= verde) return false       // verde → suficiente
-    if (c <= 0) return true                          // agotado
-    if (rojo > 0 && c <= rojo) return true           // crítico
-    if (verde > 0) return true                       // amarillo (bajo el óptimo)
-    return false                                     // sin umbrales y con stock
-  })
+  const recientes = cotizaciones?.slice(0, 5) || []
+  const alertas = inventario?.filter(i => estadoStock(i) === 'rojo' || estadoStock(i) === 'amarillo') || []
+  const criticos = alertas.filter(i => estadoStock(i) === 'rojo').length
+  const finanzasListas = pagos !== null && gastos !== null
+  const cobrosListos = loaded && pagos !== null
 
   return (
-    <div className="px-2.5 py-3 md:p-6 lg:p-8">
-      <div className="mb-5 md:mb-8">
-        <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">DASHBOARD</h1>
-        <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">Resumen — Birth Studio SpA</p>
-      </div>
-
-      <MobileQuickNav navigate={navigate} />
-
-      {/* Alerta de inventario: solo aparece si hay material por reponer */}
-      {materialesPorReponer.length > 0 && (
-        <button
-          type="button"
-          onClick={() => navigate('/inventario')}
-          className="w-full mb-5 md:mb-6 flex items-center gap-3 rounded-widget border border-amber-300 bg-amber-50 px-4 py-3 md:px-5 md:py-4 text-left hover:bg-amber-100 transition-colors"
-        >
-          <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-            <AlertTriangle size={18} className="text-amber-600" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-dm font-semibold text-amber-800 text-sm leading-tight">
-              {materialesPorReponer.length === 1 ? '1 material por reponer' : `${materialesPorReponer.length} materiales por reponer`}
-            </p>
-            <p className="text-[11px] md:text-xs font-dm text-amber-700/80 truncate">
-              {materialesPorReponer.slice(0, 3).map(i => i.nombre).join(' · ')}{materialesPorReponer.length > 3 ? '…' : ''}
-            </p>
-          </div>
-          <span className="text-xs font-dm font-medium text-amber-700 shrink-0">Ver inventario →</span>
-        </button>
-      )}
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6 mb-5 md:mb-8">
-        <StatCard label="Total cotizaciones" value={cotizaciones.length} icon={FileText} blob="bg-primary/5 group-hover:bg-primary/10" />
-        <StatCard label="Por aceptar" value={porAceptar} color="text-yellow-600" icon={Clock} blob="bg-yellow-400/10 group-hover:bg-yellow-400/20" />
-        <StatCard label="Aceptadas" value={aceptadas} color="text-green-600" sub={`Aceptado mes: ${clp(aceptadoMes)}`} icon={CheckCircle} blob="bg-green-400/10 group-hover:bg-green-400/20" />
-        <StatCard label="Rechazadas" value={rechazadas} color="text-primary" icon={XCircle} blob="bg-primary/5 group-hover:bg-primary/10" />
-        <StatCard label="Ingresos mes" value={clp(ingresosMes)} color="text-green-700" sub="abonos y pagos recibidos" icon={TrendingUp} blob="bg-secondary/5 group-hover:bg-secondary/10" />
-        <StatCard
-          label="Ganancia neta"
-          value={clp(gananciaNeta)}
-          color={gananciaNeta >= 0 ? 'text-green-700' : 'text-primary'}
-          sub={`Gastos: ${clp(gastosMes)}`}
-          icon={DollarSign}
-          blob="bg-tertiary/5 group-hover:bg-tertiary/10"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-        {/* Últimas cotizaciones */}
-        <div className="lg:col-span-2 glass-panel rounded-widget overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4">
-            <h2 className="font-barlow text-base md:text-lg font-bold tracking-wide">ÚLTIMAS COTIZACIONES</h2>
-            <button onClick={() => navigate('/cotizaciones')} className="text-xs text-primary font-dm hover:underline">Ver todas →</button>
-          </div>
-          {ultimas5.length === 0 ? (
-            <p className="px-6 py-10 text-center text-on-surface-variant text-sm font-dm">Sin cotizaciones</p>
-          ) : (
-            <>
-              {/* Mobile cards */}
-              <div className="md:hidden divide-y divide-white/40 px-2 pb-2">
-                {ultimas5.map(c => {
-                  const est = ESTADOS[c.estado] || ESTADOS.por_aceptar
-                  return (
-                    <div key={c.id} className="px-4 py-3 flex items-center justify-between rounded-2xl" onClick={() => navigate('/cotizaciones')}>
-                      <div>
-                        <p className="font-medium text-sm font-dm text-on-surface">#{c.numero}</p>
-                        <p className="text-xs text-on-surface-variant">{c.clienteNombre || '—'} · {fechaCorta(c.createdAt)}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-medium text-sm font-dm">{clp(c.total)}</p>
-                        <span className={`inline-block px-2 py-0.5 text-[10px] rounded-full border ${est.color}`}>{est.label}</span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-              {/* Desktop table */}
-              <div className="hidden md:block px-2 pb-2">
-                <table className="w-full text-sm font-dm">
-                  <thead>
-                    <tr>
-                      <th className="text-left px-4 py-2.5 text-xs text-on-surface-variant font-medium uppercase tracking-wider">Número</th>
-                      <th className="text-left px-3 py-2.5 text-xs text-on-surface-variant font-medium uppercase tracking-wider">Cliente</th>
-                      <th className="text-right px-3 py-2.5 text-xs text-on-surface-variant font-medium uppercase tracking-wider">Total</th>
-                      <th className="text-center px-4 py-2.5 text-xs text-on-surface-variant font-medium uppercase tracking-wider">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ultimas5.map(c => {
-                      const est = ESTADOS[c.estado] || ESTADOS.por_aceptar
-                      return (
-                        <tr key={c.id} className="hover:bg-white/50 cursor-pointer transition-colors rounded-2xl" onClick={() => navigate('/cotizaciones')}>
-                          <td className="px-4 py-3 font-medium text-on-surface rounded-l-2xl">#{c.numero}</td>
-                          <td className="px-3 py-3 text-on-surface-variant">{c.clienteNombre || '—'}</td>
-                          <td className="px-3 py-3 text-right font-medium">{clp(c.total)}</td>
-                          <td className="px-4 py-3 text-center rounded-r-2xl">
-                            <span className={`inline-block px-3 py-0.5 text-xs rounded-full border ${est.color}`}>{est.label}</span>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 md:px-7 md:py-7 xl:px-9">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <p className="mb-1 text-sm font-medium first-letter:uppercase text-slate-600">{fechaHoy}</p>
+          <h1>Inicio</h1>
+          <p className="mt-1 text-sm text-slate-600">Cotizaciones, cobros y entregas de Birth Studio.</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/cotizador" className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-semibold text-white hover:bg-red-800">
+            <Plus size={17} aria-hidden="true" /> Nueva cotización
+          </Link>
+          <Link to="/gastos" state={{ registro: 'pago' }} className={action}>
+            <Wallet size={16} aria-hidden="true" /> Registrar pago
+          </Link>
+        </div>
+      </header>
 
-        {/* Próximas entregas */}
-        <div className="glass-panel rounded-widget overflow-hidden">
-          <div className="px-6 py-4">
-            <h2 className="font-barlow text-base font-bold tracking-wide">PRÓXIMAS ENTREGAS</h2>
-          </div>
-          {proximas.length === 0 ? (
-            <p className="px-6 py-10 text-center text-on-surface-variant text-sm font-dm">Sin fechas programadas</p>
+      <section aria-labelledby="prioridades-inicio" className="space-y-3">
+        <h2 id="prioridades-inicio" className="text-base font-bold">Pendientes</h2>
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          <Metric label="Por responder" value={loaded ? resumen.porAceptar : '—'}
+            caption="Cotizaciones por aceptar" icon={Clock} to="/cotizaciones?estado=por_aceptar" />
+          <Metric label="Por cobrar" value={cobrosListos ? clp(resumen.saldo) : '—'}
+            caption={cobrosListos ? `${resumen.porCobrar.length} ${resumen.porCobrar.length === 1 ? 'cotización pendiente' : 'cotizaciones pendientes'}` : 'Cargando cobros…'} icon={Wallet}
+            onClick={cobrosListos && resumen.porCobrar.length ? () => document.getElementById('cobros-inicio')?.scrollIntoView({ block: 'start' }) : undefined} />
+          <Metric label="Entregas pendientes" value={loaded ? resumen.entregas.length : '—'}
+            caption="Trabajos en curso con fecha" icon={CalendarDays} />
+        </div>
+      </section>
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <section className="studio-surface min-w-0 overflow-hidden">
+          <PanelHeading title="Cotizaciones recientes" right={<Link to="/cotizaciones" className={link}>Ver todas <ArrowRight size={14} /></Link>} />
+          {!loaded || !recientes.length ? (
+            <p className={`px-4 py-5 ${muted}`}>{loaded ? 'Todavía no hay cotizaciones.' : 'Cargando cotizaciones…'}</p>
           ) : (
-            <div className="divide-y divide-white/40 px-2 pb-2">
-              {proximas.map(c => {
-                const dias = Math.ceil((new Date(c.fechaEntrega) - new Date()) / 86400000)
-                return (
-                  <div key={c.id} className="px-4 py-3 rounded-2xl">
-                    <p className="font-medium text-sm font-dm text-on-surface">#{c.numero}</p>
-                    <p className="text-xs text-on-surface-variant mt-0.5">{c.clienteNombre || '—'}</p>
-                    <div className="flex justify-between mt-1">
-                      <p className="text-xs text-on-surface-variant/70">{fechaCorta(c.fechaEntrega)}</p>
-                      <span className={`text-xs font-medium ${dias <= 3 ? 'text-primary' : dias <= 7 ? 'text-yellow-600' : 'text-green-600'}`}>
-                        {dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : `${dias}d`}
-                      </span>
+            <ul className="divide-y divide-slate-100">
+              {recientes.map(c => {
+                const estado = ESTADOS[c.estado]
+                return <li key={c.id}>
+                  <QuoteLink quote={c} mode="resumen" className={row}>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold">{nombre(c)}</p>
+                      <p className="mt-0.5 text-xs tabular-nums text-slate-600">#{c.numero} · {fechaCorta(c.createdAt)}</p>
                     </div>
-                  </div>
-                )
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-semibold tabular-nums">{clp(c.total)}</p>
+                      {estado && <span className={`mt-0.5 inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium ${estado.color}`}>{estado.label}</span>}
+                    </div>
+                  </QuoteLink>
+                </li>
               })}
-            </div>
+            </ul>
           )}
+        </section>
+
+        <div className="grid min-w-0 gap-4">
+          <section className="studio-surface overflow-hidden">
+            <PanelHeading title="Agenda de entregas" right={<Link to="/cotizaciones?estado=aceptada" className={link}>En curso <ArrowRight size={14} /></Link>} />
+            {!loaded || !resumen.entregas.length ? (
+              <p className={`px-4 py-5 ${muted}`}>{loaded ? 'No hay entregas con fecha.' : 'Cargando entregas…'}</p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {resumen.entregas.slice(0, 4).map(c => {
+                  const fecha = c.fechaEntrega.slice(0, 10)
+                  return <li key={c.id}>
+                    <QuoteLink quote={c} mode="resumen" className={row}>
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-semibold">{nombre(c)}</p><p className="text-xs text-slate-600">#{c.numero}</p>
+                      </div>
+                      <time dateTime={fecha} className={`shrink-0 text-right text-xs font-semibold ${fecha < hoyLocal ? 'text-primary' : 'text-slate-600'}`}>
+                        {fecha < hoyLocal && 'Vencida · '}{fecha === hoyLocal ? 'Hoy' : fechaCorta(`${fecha}T12:00:00`)}
+                      </time>
+                    </QuoteLink>
+                  </li>
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section id="cobros-inicio" className="studio-surface overflow-hidden">
+            <PanelHeading title="Saldos por cobrar" />
+            {!cobrosListos || !resumen.porCobrar.length ? (
+              <p className={`px-4 py-5 ${muted}`}>{cobrosListos ? 'No hay saldos pendientes registrados.' : 'Cargando cobros…'}</p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {resumen.porCobrar.map(({ cotizacion: c, saldo }) => (
+                  <li key={c.id}><QuoteLink quote={c} mode="finanzas" className={row}>
+                    <span className="min-w-0 break-words text-sm font-semibold">{nombre(c)} <span className="ml-1 text-xs font-normal text-slate-600">#{c.numero}</span></span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{clp(saldo)} <ArrowRight size={13} className="ml-1 inline" aria-hidden="true" /></span>
+                  </QuoteLink></li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
+
+      <section className="studio-surface overflow-hidden">
+        <PanelHeading title="Balance del mes" right={<Link to="/gastos" className={link}>Ver finanzas <ArrowRight size={14} /></Link>} />
+        <p className="px-4 pt-3 text-sm text-slate-600">Birth Studio · {periodo}</p>
+        <dl className="grid gap-3 p-4 sm:grid-cols-3">
+          {[
+            ['Ingresos registrados', resumen.ingresos],
+            ['Gastos registrados', resumen.egresos],
+            ['Ingresos menos gastos', resumen.ingresos - resumen.egresos],
+          ].map(([label, value]) => <div key={label}>
+            <dt className="text-sm text-slate-600">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{finanzasListas ? clp(value) : '—'}</dd>
+          </div>)}
+        </dl>
+        <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-600">
+          {loaded ? `${resumen.enCurso} ${resumen.enCurso === 1 ? 'trabajo' : 'trabajos'} en curso · ${resumen.terminadas} ${resumen.terminadas === 1 ? 'terminado' : 'terminados'}` : 'Cargando trabajos…'}
+        </p>
+      </section>
+
+      <section className="studio-surface flex flex-wrap items-center justify-between gap-2 px-4 py-3.5">
+        <div className="flex items-start gap-2">
+          <Package size={17} className="mt-0.5 text-slate-600" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm font-bold">Inventario</h2>
+            <p className={muted}>{inventario === null ? 'Cargando stock…' : alertas.length
+              ? `${criticos} en nivel crítico o agotado · ${alertas.length - criticos} bajo el óptimo`
+              : 'Sin alertas de stock.'}</p>
+          </div>
+        </div>
+        <Link to="/inventario" className={link}>Ver inventario <ArrowRight size={14} /></Link>
+      </section>
     </div>
   )
 }

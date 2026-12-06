@@ -1,29 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import {
-  LayoutDashboard, Calculator, Shapes, Users, FileText, ScrollText, Wallet, Boxes, Truck, Image, Box, Frame,
-  Menu, X, LogOut, KeyRound,
-} from 'lucide-react'
+import { Menu, X, LogOut, KeyRound } from 'lucide-react'
 import { doLogout, ModalCambiarPin } from '../pages/Login'
-
-const NAV = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Inicio' },
-  { to: '/cotizador', icon: Calculator, label: 'Cotizador' },
-  { to: '/costeo-letras', icon: Shapes, label: 'Costeo de letras' },
-  { to: '/clientes', icon: Users, label: 'Clientes' },
-  { to: '/cotizaciones', icon: FileText, label: 'Cotizaciones' },
-  { to: '/contratos', icon: ScrollText, label: 'Contratos' },
-  { to: '/gastos', icon: Wallet, label: 'Finanzas' },
-  { to: '/inventario', icon: Boxes, label: 'Inventario' },
-  { to: '/proveedores', icon: Truck, label: 'Proveedores' },
-  { to: '/galeria', icon: Image, label: 'Galería' },
-  { to: '/prototipo', icon: Box, label: 'Prototipo Logo' },
-  { to: '/mockup-vitrina', icon: Frame, label: 'Mockup Vitrina' },
-]
+import { NAV_GROUPS } from './navigation'
 
 export default function MobileHeader() {
   const [open, setOpen] = useState(false)
+  const dialog = useRef(null)
+  useEffect(() => {
+    if (open && !dialog.current.open) dialog.current.showModal()
+    if (!open && dialog.current.open) dialog.current.close()
+  }, [open])
   const [modalPin, setModalPin] = useState(false)
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const closeOnDesktop = event => { if (event.matches) setOpen(false) }
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [])
 
   const handleLogout = () => {
     if (!confirm('¿Cerrar sesión?')) return
@@ -36,7 +31,7 @@ export default function MobileHeader() {
       {modalPin && <ModalCambiarPin onClose={() => setModalPin(false)} />}
 
       <header
-        className="mobile-app-header sticky top-0 z-50 border-b border-white/40 bg-white/40 backdrop-blur-[40px] shadow-sm lg:hidden"
+        className="mobile-app-header sticky top-0 z-50 border-b border-slate-200 bg-white lg:hidden"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="flex h-14 items-center justify-between px-4">
@@ -48,23 +43,21 @@ export default function MobileHeader() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/50 border border-white/60 text-on-surface active:bg-primary active:text-white"
+            className="flex h-10 w-10 items-center justify-center studio-control text-on-surface active:bg-primary active:text-white"
             aria-label="Abrir menú"
-            aria-expanded={open}
+            aria-expanded={open} aria-controls="mobile-modules"
           >
             <Menu size={21} />
           </button>
         </div>
       </header>
 
-      {/* Menú lateral: panel opaco por ENCIMA de todo (no lo tapa nada). */}
-      {open && (
-        <div className="fixed inset-0 z-[100] lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div
-            className="absolute right-0 top-0 flex h-full w-[82%] max-w-xs flex-col bg-white shadow-2xl"
-            style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-          >
+      <dialog id="mobile-modules" ref={dialog} aria-label="Menú del sistema"
+        onClose={() => setOpen(false)}
+        onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
+        className="studio-mobile-dialog fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-black/45 lg:hidden">
+          <div className="absolute inset-y-0 right-0 flex w-[86%] max-w-xs flex-col bg-white shadow-xl"
+            style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
             <div className="flex h-14 items-center justify-between border-b border-black/10 px-4 shrink-0">
               <img src="/cotizador/logo-birth-dark.png" alt="Birth Studio" className="h-8 w-auto object-contain" />
               <button
@@ -77,23 +70,16 @@ export default function MobileHeader() {
               </button>
             </div>
 
-            <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-              {NAV.map(({ to, icon: Icon, label }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  onClick={() => setOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-dm ${
-                      isActive
-                        ? 'bg-primary/10 text-on-surface font-semibold'
-                        : 'text-on-surface-variant hover:bg-black/5'
-                    }`
-                  }
-                >
-                  <Icon size={18} strokeWidth={2} />
-                  <span className="truncate">{label}</span>
-                </NavLink>
+            <nav aria-label="Módulos" className="flex-1 overflow-y-auto p-3">
+              {NAV_GROUPS.map(({ label, links }, index) => (
+                <div key={label} role="group" aria-label={label} className={index ? 'mt-2 border-t border-slate-200 pt-2' : ''}>
+                  <p className="px-3 pb-1 text-xs font-semibold text-slate-600">{label}</p>
+                  {links.map(({ to, icon: Icon, label: name }) => (
+                    <NavLink key={to} to={to} className="studio-nav-link min-h-11" onClick={() => setOpen(false)}>
+                      <Icon size={18} aria-hidden="true" />{name}
+                    </NavLink>
+                  ))}
+                </div>
               ))}
             </nav>
 
@@ -119,8 +105,7 @@ export default function MobileHeader() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </dialog>
     </>
   )
 }

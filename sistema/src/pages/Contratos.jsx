@@ -175,8 +175,8 @@ export default function Contratos() {
   const letras = contratos.filter(c => c.tipo === 'letras_corporeas').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
   const web = contratos.filter(c => c.tipo === 'desarrollo_web').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
 
-  const TipoCard = ({ tipo, icono: Icono, titulo, descripcion, count, onClick }) => (
-    <div className="glass-panel rounded-widget p-4 md:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+  const TipoCard = ({ icono: Icono, titulo, descripcion, count, onClick }) => (
+    <div className="glass-panel rounded-widget p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
       <div className="flex items-start gap-3 md:gap-4">
         <div className="p-3 bg-white/50 rounded-2xl">
           <Icono size={22} className="text-on-surface" />
@@ -188,14 +188,14 @@ export default function Contratos() {
         </div>
       </div>
       <button onClick={onClick}
-        className="flex items-center justify-center gap-2 bg-primary text-on-primary px-4 py-2.5 rounded-full text-sm font-dm hover:bg-primary-container transition-colors whitespace-nowrap shadow-lg shadow-primary/20">
-        <Plus size={14} /> Nuevo
+        aria-label={`Crear contrato de ${titulo}`}
+        className="studio-control flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold whitespace-nowrap">
+        <Plus size={14} /> Usar plantilla
       </button>
     </div>
   )
 
   const ContratoRow = ({ contrato }) => {
-    const cliente = clientes.find(c => c.id === contrato.clienteId)
     return (
       <tr className="border-b border-white/50 hover:bg-white/60">
         <td className="px-5 py-3">
@@ -239,14 +239,14 @@ export default function Contratos() {
 
       {/* Header */}
       <div className="mb-5 md:mb-8">
-        <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">CONTRATOS</h1>
+        <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Contratos</h1>
         <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">Genera contratos para tus proyectos</p>
       </div>
 
-      {/* Cards de tipo de contrato */}
+      <h2 className="mb-2 text-sm font-semibold text-slate-700">Crear desde una plantilla</h2>
+      {/* Plantillas de contrato */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-6 md:mb-8">
         <TipoCard
-          tipo="letras_corporeas"
           icono={Building2}
           titulo="Letras Corpóreas"
           descripcion="Contrato de instalación de letras corpóreas y señalética"
@@ -254,7 +254,6 @@ export default function Contratos() {
           onClick={() => setModal({ ...EMPTY_LETRAS })}
         />
         <TipoCard
-          tipo="desarrollo_web"
           icono={Globe}
           titulo="Desarrollo Web"
           descripcion="Contrato de desarrollo y entrega de sitio web"
@@ -267,7 +266,7 @@ export default function Contratos() {
       {contratos.length > 0 && (
         <div className="glass-panel rounded-widget overflow-hidden">
           <div className="px-5 py-4 border-b border-white/40">
-            <h2 className="font-barlow text-lg font-bold tracking-wide">HISTORIAL DE CONTRATOS</h2>
+            <h2 className="font-barlow text-lg font-bold tracking-wide">Historial de contratos</h2>
           </div>
           <div className="md:hidden divide-y divide-white/40">
             {[...letras, ...web].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(contrato => {

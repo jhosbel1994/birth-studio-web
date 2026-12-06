@@ -1,10 +1,14 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import Sidebar from './Sidebar'
 import BottomNav from './BottomNav'
 import MobileHeader from './MobileHeader'
 
 export default function Layout() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // Los dos editores conservan su fondo y sus estilos originales.
+  const editor = /^\/(prototipo|mockup-vitrina)\/?$/i.test(pathname)
   // Menú del sistema colapsable a íconos: da más ancho al Prototipo y al
   // Mockup de vidrio. Se recuerda la elección entre sesiones.
   const [navCollapsed, setNavCollapsed] = useState(() => {
@@ -22,7 +26,7 @@ export default function Layout() {
 
       <MobileHeader />
 
-      <main className="app-main min-h-screen overflow-auto pb-16 lg:pb-0">
+      <main className={`app-main min-h-screen pb-16 lg:pb-0 ${editor ? 'overflow-auto' : 'studio-workspace'}`}>
         <Outlet />
       </main>
 

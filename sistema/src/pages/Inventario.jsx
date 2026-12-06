@@ -543,7 +543,7 @@ export default function Inventario() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4 md:mb-6 px-0.5 md:px-0">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">INVENTARIO</h1>
+          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Inventario</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">Stock de materiales de Birth Studio</p>
         </div>
         <div className="flex items-center gap-2">
@@ -551,7 +551,7 @@ export default function Inventario() {
             className="flex items-center gap-2 border border-white/60 bg-white/50 rounded-full px-3.5 py-2.5 text-sm font-dm text-on-surface hover:border-primary transition-colors disabled:opacity-40">
             <Download size={15} /> <span className="hidden sm:inline">Excel/Sheets</span>
           </button>
-          <button onClick={() => setModal({})}
+          <button onClick={() => setModal({ grupo: catSel === 'Todos' ? '' : catSel })}
             className="flex items-center gap-2 bg-primary text-on-primary px-4 py-2.5 rounded-full text-sm font-dm font-medium hover:bg-primary-container transition-colors shadow-lg shadow-primary/20">
             <Plus size={15} /> <span className="hidden sm:inline">Nuevo</span> ítem
           </button>
@@ -674,10 +674,6 @@ export default function Inventario() {
                 <p className="text-[11px] text-on-surface-variant font-dm">{contentCount} {contentCount === 1 ? 'material' : 'materiales'}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button onClick={() => setModal({ grupo: catSel === 'Todos' ? '' : catSel })}
-                  className="flex items-center gap-2 bg-primary text-on-primary px-3.5 py-2 rounded-full text-sm font-dm font-medium hover:bg-primary-container transition-colors shadow-lg shadow-primary/20">
-                  <Plus size={15} /> Nuevo
-                </button>
                 {catSel !== 'Todos' && catSel !== GRUPO_DEFAULT && (
                   <MenuMini acciones={[
                     { icon: Edit2, label: 'Renombrar grupo', onClick: () => renombrarGrupo(catSel) },

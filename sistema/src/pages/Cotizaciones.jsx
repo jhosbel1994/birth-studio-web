@@ -14,7 +14,7 @@ import NombreCliente from '../components/NombreCliente'
 import { opcionCliente, datosClienteCotizacion } from '../utils/clienteIdentidad'
 import { enviarCotizacionEmailJS, abrirGmailCompose, buildWhatsAppUrl, buildDatosBancariosWhatsAppUrl, formatEmailJSError, buildSeguimientoWhatsAppUrl, buildSeguimientoGmailUrl } from '../utils/email'
 import { CATEGORIAS, PRODUCTOS } from '../data/productos'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AdjuntarPrototipo from '../components/AdjuntarPrototipo'
 import {
   markQuoteSent, shouldAutoReject, autoRejectedQuote, quoteTrackingLabel,
@@ -152,11 +152,11 @@ function ModalResumen({ cotizacion, cliente, onClose }) {
         <div className="sticky top-0 bg-on-surface px-5 py-4 flex items-center justify-between rounded-t-[32px] md:rounded-t-widget">
           <div>
             <p className="text-white/50 text-[10px] font-dm uppercase tracking-wider">Cotización</p>
-            <p className="text-white font-barlow text-2xl font-bold tracking-wider">#{cotizacion.numero}</p>
+            <h2 className="text-white font-barlow text-2xl font-bold tracking-wider">#{cotizacion.numero}</h2>
           </div>
           <div className="flex items-center gap-3">
             <span className={`text-xs px-2 py-1 rounded border ${est.color}`}>{est.label}</span>
-            <button onClick={onClose} className="text-white/50 hover:text-white"><X size={18} /></button>
+            <button type="button" aria-label="Cerrar resumen" onClick={onClose} className="text-white/75 hover:text-white"><X size={18} /></button>
           </div>
         </div>
 
@@ -721,7 +721,7 @@ function ModalCotizacion({ cotizacion, clientes, onClose, onSave }) {
 }
 
 // ─── MODAL CONFIRMAR BORRADO ──────────────────────────────────────────────────
-function ConfirmDeleteModal({ cotizaciones, onConfirm, onCancel, deleting }) {
+function ConfirmDeleteModal({ cotizaciones, onConfirm, onCancel }) {
   const items = cotizaciones || []
   const single = items.length === 1 ? items[0] : null
   return (
@@ -742,13 +742,13 @@ function ConfirmDeleteModal({ cotizaciones, onConfirm, onCancel, deleting }) {
           Esta acción no se puede deshacer. También se quitarán sus abonos automáticos; los pagos ingresados manualmente se conservarán.
         </p>
         <div className="flex gap-3 pt-1 pb-safe">
-          <button onClick={onCancel} disabled={deleting}
+          <button onClick={onCancel}
             className="flex-1 border border-white/50 rounded py-2.5 text-sm font-dm text-on-surface-variant hover:border-on-surface transition-colors">
             Cancelar
           </button>
-          <button onClick={onConfirm} disabled={deleting}
+          <button onClick={onConfirm}
             className="flex-1 bg-primary text-white rounded py-2.5 text-sm font-dm font-medium hover:bg-red-700 transition-colors">
-            {deleting ? 'Eliminando…' : 'Sí, eliminar'}
+            Sí, eliminar
           </button>
         </div>
       </div>
@@ -1332,6 +1332,7 @@ function SeguimientoModal({ cotizacion, cliente, onClose }) {
 
 export default function Cotizaciones() {
   const location = useLocation()
+  const navigate = useNavigate()
   const [cotizaciones, setCotizaciones] = useState([])
   const [clientes, setClientes] = useState([])
   const [modal, setModal] = useState(null)
@@ -1340,17 +1341,29 @@ export default function Cotizaciones() {
   const [finanzas, setFinanzas] = useState(null) // cotizacion obj (panel de finanzas)
   const [pdfPreview, setPdfPreview] = useState(null) // { url, filename }
   const [envioEstado, setEnvioEstado] = useState(null)
-  const [filtroEstado, setFiltroEstado] = useState('')
+  const filtroEstado = new URLSearchParams(location.search).get('estado') || ''
+  const setFiltroEstado = estado => navigate({ search: estado ? `?estado=${estado}` : '' })
   const [busqueda, setBusqueda] = useState('')
   const [confirmDelete, setConfirmDelete] = useState([])
   const [matModal, setMatModal] = useState(null) // id de la cotización cuyos materiales se editan
   const [segCot, setSegCot] = useState(null) // cotización cuyo modal de fases/seguimiento está abierto
   const [menuFila, setMenuFila] = useState(null) // { cot, x, y } — dropdown compacto de "Más" (escritorio)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
-  const [deleting, setDeleting] = useState(false)
   const [cotizacionesCargadas, setCotizacionesCargadas] = useState(false)
   const [expiryTick, setExpiryTick] = useState(() => Date.now())
   const maintenanceRef = useRef(new Set())
+
+  useEffect(() => {
+    const { quoteId, open } = location.state || {}
+    if (!cotizacionesCargadas || !quoteId) return
+    const quote = cotizaciones.find(c => c.id === quoteId)
+    if (quote) {
+      if (open === 'finanzas') setFinanzas(quote)
+      else setResumen(quote)
+    }
+    // Consume el acceso directo; no vuelve a abrir el cuadro al recargar.
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true })
+  }, [cotizaciones, cotizacionesCargadas, location, navigate])
 
   const clienteLocal = (id) => clientes.find(c => c.id === id) || null
 
@@ -1630,7 +1643,6 @@ export default function Cotizaciones() {
           cotizaciones={confirmDelete}
           onConfirm={handleConfirmDelete}
           onCancel={() => setConfirmDelete([])}
-          deleting={deleting}
         />
       )}
 
@@ -1673,7 +1685,7 @@ export default function Cotizaciones() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 md:mb-8 px-0.5 md:px-0">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">COTIZACIONES</h1>
+          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Cotizaciones</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">{cotizaciones.length} cotizaciones</p>
         </div>
         <button onClick={() => setModal({ ...EMPTY_COT })}
@@ -1686,7 +1698,7 @@ export default function Cotizaciones() {
       <div className="flex flex-col sm:flex-row gap-2.5 md:gap-3 mb-4 md:mb-5">
         <div className="relative flex-1 md:max-w-xs">
           <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar..."
+          <input value={busqueda} onChange={e => setBusqueda(e.target.value)} aria-label="Buscar cotizaciones" placeholder="Buscar por cliente o folio…"
             className="w-full pl-9 pr-4 py-2.5 border border-white/60 rounded-full text-sm font-dm focus:outline-none focus:border-primary bg-white/50 focus:bg-white" />
         </div>
         <div className="flex min-w-0 gap-1 overflow-x-auto">
@@ -1697,7 +1709,7 @@ export default function Cotizaciones() {
             { v: 'terminada', l: 'Terminadas', count: statusCounts.terminada || 0 },
             { v: 'rechazada', l: 'Rechazadas', count: statusCounts.rechazada || 0 },
           ].map(({ v, l, count }) => (
-            <button key={v} onClick={() => setFiltroEstado(v)}
+            <button key={v} type="button" aria-pressed={filtroEstado === v} onClick={() => setFiltroEstado(v)}
               className={`shrink-0 px-3 py-2 rounded-full text-xs font-dm border transition-colors ${filtroEstado === v ? 'bg-primary text-on-primary border-primary' : 'bg-white/50 text-on-surface-variant border-white/60 hover:border-primary'}`}>
               {l} ({count})
             </button>

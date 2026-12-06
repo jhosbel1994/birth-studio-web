@@ -7,7 +7,7 @@ import {
 } from '../data/productos'
 import {
   getClientes, saveCliente, saveCotizacion, getClienteById, getMiscelaneos, saveMiscelaneo, deleteMiscelaneo,
-  getPreciosProductos, savePreciosProductos, getMultiplicadoresInstalacion, saveMultiplicadoresInstalacion,
+  getPreciosProductos, savePreciosProductos, getMultiplicadoresInstalacion,
   getMultiplicadoresProductos, saveMultiplicadoresProductos,
   getCatalogoItems, saveCatalogoItem, deleteCatalogoItem,
   getCatalogoSecciones, saveCatalogoSeccion, deleteCatalogoSeccion,
@@ -32,7 +32,7 @@ import {
 // Se proveen una sola vez en <Cotizador> y cualquier panel anidado los
 // consume sin necesidad de pasarlos por props en cada nivel.
 const PreciosContext = createContext({ precios: {}, setPrecio: () => {} })
-const MultiplicadoresContext = createContext({ multiplicadores: MULTIPLICADORES, setValorMultiplicador: () => {} })
+const MultiplicadoresContext = createContext({ multiplicadores: MULTIPLICADORES })
 
 // Multiplicador por ítem individual (override 2.0–4.0). Si el ítem tiene un
 // valor guardado acá, manda sobre el multiplicador de instalación de la sección.
@@ -41,57 +41,42 @@ const MultProductosContext = createContext({ multProductos: {}, setMultProducto:
 // Catálogo personalizado por el usuario: ítems y secciones extra que se
 // fusionan con el catálogo semilla (data/productos.js), + sus CRUD.
 const CatalogoContext = createContext({
-  catalogoItems: [], catalogoSecciones: [],
+  catalogoItems: [],
   addItem: () => {}, removeItem: () => {},
-  addSeccion: () => {}, removeSeccion: () => {},
   renombrarSeccion: () => {}, eliminarSeccion: () => {},
 })
 
-// Control de instalación: opciones con NOMBRE claro (Sin instalación / Con
-// instalación / Con andamio) + un deslizador para afinar el multiplicador de
-// 2.0 a 4.0 en pasos de 0.1. El número (×N) es solo referencia.
-function nombreCortoInstalacion(m) {
-  const l = String(m?.label || '').toLowerCase()
-  if (l.includes('sin instal')) return 'Sin instalación'
-  if (l.includes('andamio')) return 'Con andamio'
-  if (l.includes('instal')) return 'Con instalación'
-  return m?.label || ''
-}
-
 function MultiplicadorButtons({ multiplicador, setMultiplicador, label = 'Instalación' }) {
   const { multiplicadores } = useContext(MultiplicadoresContext)
-
   const valores = multiplicadores.map(m => m.valor)
   const min = Math.min(2, ...valores)
   const max = Math.max(4, ...valores)
-  const actual = multiplicadores.find(m => m.valor === multiplicador)
   const valorNum = Number(multiplicador) || min
-
+  const formato = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 })
+  const presets = {
+    sin_instalacion: 'Sin instalación',
+    con_instalacion: 'Instalación sin andamio',
+    con_andamio: 'Instalación con andamio',
+  }
   return (
-    <div className="w-full">
-      <div className="flex items-center gap-2 flex-wrap mb-2">
-        {label && <span className="text-xs text-on-surface-variant font-dm uppercase tracking-wider shrink-0">{label}:</span>}
+    <fieldset className="w-full min-w-0">
+      <legend className="mb-2 text-sm font-semibold">{label || 'Tipo de instalación'}</legend>
+      <div className="flex flex-wrap gap-1.5">
         {multiplicadores.map(m => (
           <button key={m.id} type="button" onClick={() => setMultiplicador(m.valor)}
-            title={`${m.label} (×${m.valor})`}
-            className={`px-3 py-1.5 rounded-full text-xs font-dm border transition-colors ${multiplicador === m.valor ? 'bg-on-surface text-white border-on-surface' : 'bg-white text-on-surface-variant border-white/60 hover:border-on-surface'}`}>
-            {nombreCortoInstalacion(m)}
+            aria-pressed={multiplicador === m.valor}
+            className={`min-h-9 rounded-md border px-2.5 text-xs transition-colors ${multiplicador === m.valor ? 'border-primary bg-red-50 font-semibold text-primary' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
+            {presets[m.id] || m.label} <span className="ml-1 tabular-nums">×{formato.format(m.valor)}</span>
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-3">
-        <input
-          type="range" min={min} max={max} step="0.1" value={valorNum}
+      <details className="mt-2 text-xs text-slate-600">
+        <summary className="w-fit cursor-pointer py-1">Ajustar multiplicador <strong>×{formato.format(valorNum)}</strong></summary>
+        <input type="range" min={min} max={max} step="0.1" value={valorNum}
           onChange={e => setMultiplicador(parseFloat(e.target.value))}
-          aria-label="Multiplicador de instalación"
-          className="flex-1 accent-primary cursor-pointer"
-        />
-        <span className="font-barlow text-sm font-bold text-on-surface w-14 text-right shrink-0">×{valorNum.toFixed(1)}</span>
-      </div>
-      <p className="text-[11px] text-on-surface-variant font-dm mt-1">
-        {actual ? actual.label : 'Ajuste personalizado'} · desliza para afinar (pasos de 0.1)
-      </p>
-    </div>
+          aria-label="Multiplicador de instalación" className="mt-1 w-full accent-primary" />
+      </details>
+    </fieldset>
   )
 }
 
@@ -130,8 +115,6 @@ function ClienteBar({ clienteId, setClienteId, clienteNombre, setClienteNombre, 
 
   return (
     <div className="glass-panel rounded-widget px-4 py-3 mb-4 flex flex-wrap items-center gap-3">
-      <span className="text-xs text-on-surface-variant font-dm uppercase tracking-wider shrink-0">Cliente:</span>
-
       {/* Toggle modo */}
       <div className="flex gap-1 shrink-0">
         <button onClick={() => setModo('existente')}
@@ -140,13 +123,13 @@ function ClienteBar({ clienteId, setClienteId, clienteNombre, setClienteNombre, 
         </button>
         <button onClick={() => { setModo('rapido'); setClienteId(''); setClienteNombre(''); setClienteEmpresa(''); setNombre(''); setRut('') }}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-dm border transition-colors ${modo === 'rapido' ? 'bg-on-surface text-white border-on-surface' : 'bg-white text-on-surface-variant border-white/50 hover:border-on-surface'}`}>
-          <UserPlus size={12} /> Rápido
+          <UserPlus size={12} /> Cliente nuevo
         </button>
       </div>
 
       {/* Campos según modo */}
       {modo === 'existente' ? (
-        <select value={clienteId} onChange={e => handleSeleccionar(e.target.value)}
+        <select aria-label="Seleccionar cliente" value={clienteId} onChange={e => handleSeleccionar(e.target.value)}
           className="flex-1 min-w-40 max-w-xs border border-white/50 rounded px-3 py-1.5 text-sm font-dm focus:outline-none focus:border-on-surface bg-white">
           <option value="">Sin cliente</option>
           {clientes.map(c => <option key={c.id} value={c.id}>{opcionCliente(c)}</option>)}
@@ -256,8 +239,8 @@ function ProductoFila({ producto, multiplicador }) {
   }
 
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 px-4 py-2.5 border-b border-white/50 transition-colors ${added ? 'bg-green-50' : 'hover:bg-white/50'}`}>
-      {/* Nombre + precio unitario — fila completa en móvil */}
+    <div className={`quote-product flex flex-col gap-2 px-4 py-3 border-b border-white/50 transition-colors ${added ? 'bg-green-50' : 'hover:bg-white/50'}`}>
+      {/* Nombre y precio base del catálogo */}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-dm font-medium leading-snug text-on-surface">{producto.nombre}</p>
         {precioBase > 0 && (
@@ -278,7 +261,7 @@ function ProductoFila({ producto, multiplicador }) {
             <p className="text-[11px] text-on-surface-variant font-dm">
               <button type="button"
                 onClick={() => { setPrecioInput(String(precioBase)); setEditandoPrecio(true) }}
-                className="hover:text-on-surface hover:underline">
+                title="Editar precio para todo el catálogo" className="hover:text-on-surface hover:underline">
                 {clp(precioBase)}/{u === 'libre' ? 'libre' : u}
               </button>
               {tieneOverride && <span className="ml-1 text-primary" title="Precio modificado">●</span>}
@@ -295,7 +278,7 @@ function ProductoFila({ producto, multiplicador }) {
                 ) : (
                   <button type="button"
                     onClick={() => { setMultInput(String(multItem)); setEditandoMult(true) }}
-                    title="Multiplicador de este ítem (2.0–4.0). Clic para editar."
+                    title="Editar multiplicador guardado de este producto (2 a 4)"
                     className="ml-1 text-primary hover:underline font-semibold">
                     ×{multItem}{tieneMultOverride && <span title="Multiplicador propio">*</span>}
                   </button>
@@ -306,16 +289,16 @@ function ProductoFila({ producto, multiplicador }) {
         )}
       </div>
 
-      {/* Inputs + total + botón — segunda fila en móvil */}
-      <div className="flex items-center gap-2">
+      {/* Medidas, precio de esta línea y alta en el resumen */}
+      <div className="flex flex-wrap items-center gap-2">
         {/* Inputs según unidad */}
         {u === 'm2' && (
           <div className="flex items-center gap-1 shrink-0">
             <input type="number" min="0" step="0.01" value={d1} onChange={e => setD1(e.target.value)}
-              placeholder="Ancho" className="w-14 text-center border border-white/50 rounded px-1 py-1.5 text-sm font-dm focus:outline-none focus:border-on-surface" />
+              aria-label="Ancho en metros" placeholder="Ancho" className="w-16 text-center border border-white/50 rounded px-1 py-1.5 text-sm font-dm focus:outline-none focus:border-on-surface" />
             <span className="text-on-surface-variant text-xs">×</span>
             <input type="number" min="0" step="0.01" value={d2} onChange={e => setD2(e.target.value)}
-              placeholder="Alto" className="w-14 text-center border border-white/50 rounded px-1 py-1.5 text-sm font-dm focus:outline-none focus:border-on-surface" />
+              aria-label="Alto en metros" placeholder="Alto" className="w-16 text-center border border-white/50 rounded px-1 py-1.5 text-sm font-dm focus:outline-none focus:border-on-surface" />
           </div>
         )}
         {u === 'ml' && (
@@ -340,8 +323,8 @@ function ProductoFila({ producto, multiplicador }) {
         </span>
 
         {/* Botón agregar */}
-        <button onClick={handleAdd} disabled={!canAdd}
-          className={`w-8 h-8 flex items-center justify-center rounded shrink-0 transition-all ${canAdd ? 'bg-primary text-white hover:bg-red-700' : 'bg-white/50-2 text-on-surface-variant cursor-not-allowed'}`}>
+        <button type="button" aria-label={`Agregar ${producto.nombre}`} onClick={handleAdd} disabled={!canAdd}
+          className={`w-8 h-8 flex items-center justify-center rounded shrink-0 transition-all ${canAdd ? 'bg-primary text-white hover:bg-red-700' : 'bg-slate-100 text-slate-500 cursor-not-allowed'}`}>
           <Plus size={14} />
         </button>
 
@@ -1715,96 +1698,18 @@ function FachadaPanel({ multiplicador, setMultiplicador }) {
 }
 
 // ─── PANEL RESULTADOS BÚSQUEDA GLOBAL ─────────────────────────────────────
-function BusquedaGlobalPanel({ resultados, query, multiplicador }) {
-  return (
-    <div className="flex-1 overflow-y-auto bg-white rounded border border-white/50">
-      <div className="px-4 py-2 bg-white/50 border-b border-white/50 sticky top-0">
-        <p className="text-xs font-dm text-on-surface-variant">
-          {resultados.length > 0
-            ? `${resultados.length} resultado${resultados.length !== 1 ? 's' : ''} para "${query}"`
-            : `Sin resultados para "${query}"`}
-        </p>
-      </div>
-      {resultados.map(p => (
-        <ProductoFila key={`${p.catId}-${p.id}`} producto={p} multiplicador={multiplicador} />
-      ))}
-      {resultados.length === 0 && (
-        <p className="p-6 text-sm text-on-surface-variant font-dm text-center">No se encontró ningún producto</p>
-      )}
-    </div>
-  )
-}
-
-// Íconos de renombrar / eliminar sección (reutilizable en todas las vistas).
-// Se detiene la propagación para no disparar el onClick del tile contenedor.
-function SeccionAcciones({ id, activa = false }) {
+function SeccionAcciones({ id }) {
   const { renombrarSeccion, eliminarSeccion } = useContext(CatalogoContext)
-  const editar = activa ? 'text-white/70 hover:text-white hover:bg-white/20' : 'text-on-surface-variant hover:text-on-surface hover:bg-black/5'
-  const borrar = activa ? 'text-white/70 hover:text-white hover:bg-white/20' : 'text-on-surface-variant hover:text-primary hover:bg-red-50'
   return (
-    <span className="flex items-center gap-0.5 shrink-0">
-      <span role="button" tabIndex={0} title="Renombrar sección"
-        onClick={(e) => { e.stopPropagation(); renombrarSeccion(id) }}
-        className={`w-5 h-5 flex items-center justify-center rounded cursor-pointer ${editar}`}>
-        <Pencil size={12} />
-      </span>
-      <span role="button" tabIndex={0} title="Eliminar sección"
-        onClick={(e) => { e.stopPropagation(); eliminarSeccion(id) }}
-        className={`w-5 h-5 flex items-center justify-center rounded cursor-pointer ${borrar}`}>
-        <X size={13} />
-      </span>
-    </span>
-  )
-}
-
-// ─── VISTA CUADRÍCULA ─────────────────────────────────────────────────────
-function CuadriculaPanel({ categoria, setCategoria, categorias, multiplicador, setMultiplicador }) {
-  const { catalogoItems, addSeccion } = useContext(CatalogoContext)
-
-  const conteo = (catId) =>
-    (PRODUCTOS[catId] || []).length + catalogoItems.filter(i => i.categoria === catId).length
-
-  const crearSeccion = async () => {
-    const label = window.prompt('Nombre de la nueva sección:')
-    if (!label || !label.trim()) return
-    const sec = await addSeccion({ label: label.trim() })
-    setCategoria(sec.id)
-  }
-
-  return (
-    <div className="flex-1 overflow-y-auto space-y-3 pb-2">
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2 px-2.5">
-        {categorias.map(cat => {
-          const activa = cat.id === categoria
-          const n = conteo(cat.id)
-          return (
-            <button key={cat.id} onClick={() => setCategoria(cat.id)}
-              className={`relative text-left p-3 rounded border transition-all ${activa ? 'bg-on-surface border-on-surface' : 'bg-white border-white/50 hover:border-on-surface'}`}>
-              <div className="flex items-start justify-between gap-1">
-                <p className={`text-sm font-dm font-semibold leading-tight ${activa ? 'text-white' : 'text-on-surface'}`}>
-                  {cat.label}
-                </p>
-                <SeccionAcciones id={cat.id} activa={activa} />
-              </div>
-              {n > 0 && <p className={`text-[11px] mt-0.5 font-dm ${activa ? 'text-white/60' : 'text-on-surface-variant'}`}>{n} productos</p>}
-            </button>
-          )
-        })}
-        <button onClick={crearSeccion}
-          className="text-left p-3 rounded border border-dashed border-primary text-primary hover:bg-red-50 transition-all flex items-center gap-1.5">
-          <Plus size={15} /> <span className="text-sm font-dm font-semibold">Nueva sección</span>
-        </button>
-      </div>
-      {categoria && (
-        <div className="mx-2.5 bg-white rounded border border-white/50">
-          <div className="px-4 py-2.5 border-b border-white/50 bg-white/50 sticky top-0">
-            <h3 className="font-barlow text-sm font-bold tracking-wider text-on-surface uppercase">
-              {categorias.find(c => c.id === categoria)?.label}
-            </h3>
-          </div>
-          <CategoriaPanel categoria={categoria} multiplicador={multiplicador} setMultiplicador={setMultiplicador} />
-        </div>
-      )}
+    <div className="flex items-center gap-0.5">
+      <button type="button" aria-label="Renombrar sección" title="Renombrar sección"
+        onClick={() => renombrarSeccion(id)} className="grid h-9 w-8 place-items-center rounded text-slate-600 hover:bg-slate-100">
+        <Pencil size={14} />
+      </button>
+      <button type="button" aria-label="Eliminar sección" title="Eliminar sección"
+        onClick={() => eliminarSeccion(id)} className="grid h-9 w-8 place-items-center rounded text-slate-600 hover:bg-red-50 hover:text-primary">
+        <X size={15} />
+      </button>
     </div>
   )
 }
@@ -1908,12 +1813,16 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
 
   const handlePreview = async () => {
     setLoading(true)
-    const cot = await saveCotizacion(buildCot())
-    const cliente = await getClienteById(clienteId) || { nombre: clienteNombre, empresa: clienteEmpresa }
-    const result = await generarCotizacionPDF(cot, cliente, 'preview')
-    setPreview(result)
-    setLoading(false)
-    onGuardado()
+    setMsgEmail(null)
+    try {
+      const cliente = clienteSeleccionado || { nombre: clienteNombre, empresa: clienteEmpresa }
+      const result = await generarCotizacionPDF({ ...buildCot(), numero: 'BORRADOR' }, cliente, 'preview')
+      setPreview(result)
+    } catch {
+      setMsgEmail({ tipo: 'error', texto: 'No se pudo generar la vista previa. Tu cotización sigue sin guardar.' })
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleEnviarEmail = async () => {
@@ -1939,7 +1848,7 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
         <PreviewPDF
           url={preview.url}
           filename={preview.filename}
-          onClose={() => { URL.revokeObjectURL(preview.url); setPreview(null); onClose() }}
+          onClose={() => { URL.revokeObjectURL(preview.url); setPreview(null) }}
           onDownload={() => {
             const a = document.createElement('a')
             a.href = preview.url
@@ -2141,10 +2050,10 @@ function QuotePanel({ items, setItems, conIva, setConIva, onCrear }) {
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto divide-y divide-white/40">
+    <div className="flex flex-col">
+      <div className="quote-items divide-y divide-slate-100">
         {items.length === 0 ? (
-          <p className="text-on-surface-variant text-sm font-dm text-center py-12">Sin ítems agregados</p>
+          <p className="text-on-surface-variant text-sm font-dm px-4 py-5">Agrega un producto o servicio para ver el total</p>
         ) : items.map(item => (
           editId === item._id ? (
             <div key={item._id} className="px-4 py-3 space-y-2 bg-white/60">
@@ -2203,15 +2112,15 @@ function QuotePanel({ items, setItems, conIva, setConIva, onCrear }) {
             <span className="text-on-surface-variant">IVA 19%</span>
           </label>
           <div className="flex justify-between text-sm font-dm text-on-surface-variant">
-            <span>Subtotal</span><span>{clp(subtotal)}</span>
+            <span>Subtotal neto</span><span>{clp(subtotal)}</span>
           </div>
           {conIva && <div className="flex justify-between text-sm font-dm text-on-surface-variant"><span>IVA</span><span>{clp(iva)}</span></div>}
           <div className="flex justify-between font-barlow text-xl font-bold border-t border-white/50 pt-2">
-            <span>TOTAL</span><span>{clp(total)}</span>
+            <span>Total</span><span>{clp(total)}</span>
           </div>
           <button onClick={onCrear}
-            className="w-full flex items-center justify-center gap-2 bg-on-surface text-white py-3.5 rounded text-sm font-dm font-medium active:bg-primary transition-colors">
-            Crear cotización formal <ArrowRight size={14} />
+            className="w-full flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-md text-sm font-dm font-semibold hover:bg-red-800 transition-colors">
+            Revisar y crear cotización <ArrowRight size={14} />
           </button>
         </div>
       )}
@@ -2236,7 +2145,7 @@ export default function Cotizador() {
   const [vistaMode, setVistaMode] = useState('lista')
   const [globalQuery, setGlobalQuery] = useState('')
   const [cartWidth, setCartWidth] = useState(() => {
-    try { return Math.min(760, Math.max(260, parseInt(localStorage.getItem('bs_cotizador_cart_w'), 10) || 340)) } catch { return 340 }
+    try { return Math.min(440, Math.max(280, parseInt(localStorage.getItem('bs_cotizador_cart_w'), 10) || 340)) } catch { return 340 }
   })
   const [precios, setPreciosState] = useState({})
   const [multiplicadoresOverride, setMultiplicadoresOverride] = useState({})
@@ -2262,13 +2171,7 @@ export default function Cotizador() {
     })
   }
 
-  const setValorMultiplicador = (id, valor) => {
-    setMultiplicadoresOverride(prev => {
-      const next = { ...prev, [id]: valor }
-      saveMultiplicadoresInstalacion(next).catch(() => {})
-      return next
-    })
-  }
+
 
   // Multiplicador por ítem individual (2.0–4.0). Persiste en Firestore.
   const setMultProducto = (id, valor) => {
@@ -2389,41 +2292,25 @@ export default function Cotizador() {
     cargarClientes()
     const handler = (e) => {
       setItems(prev => [...prev, { ...e.detail, _id: crypto.randomUUID() }])
-      // En móvil, al agregar un ítem mostrar brevemente el badge
     }
     window.addEventListener('cotizador:agregar', handler)
     return () => window.removeEventListener('cotizador:agregar', handler)
   }, [])
 
-  const subtotal = items.reduce((s, i) => s + (i.total || 0), 0)
-  const iva = conIva ? Math.round(subtotal * 0.19) : 0
-  const total = subtotal + iva
-
-  // Divisor arrastrable entre Productos y Cotización (recuerda el ancho elegido).
-  const iniciarArrastreCarrito = (e) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const startW = cartWidth
-    let ultimo = startW
-    const onMove = (ev) => {
-      ultimo = Math.min(760, Math.max(260, startW - (ev.clientX - startX)))
-      setCartWidth(ultimo)
-    }
-    const onUp = () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
-      try { localStorage.setItem('bs_cotizador_cart_w', String(ultimo)) } catch { /* sin storage */ }
-    }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
+  const hasSearch = Boolean(globalQuery.trim())
+  const categoriaActual = categoriasTodas.find(c => c.id === categoria)
+  const cambiarAnchoResumen = e => {
+    const ancho = Number(e.target.value)
+    setCartWidth(ancho)
+    try { localStorage.setItem('bs_cotizador_cart_w', String(ancho)) } catch { /* sin storage */ }
   }
 
   return (
     <PreciosContext.Provider value={{ precios, setPrecio }}>
-    <MultiplicadoresContext.Provider value={{ multiplicadores: multiplicadoresEfectivos, setValorMultiplicador }}>
+    <MultiplicadoresContext.Provider value={{ multiplicadores: multiplicadoresEfectivos }}>
     <MultProductosContext.Provider value={{ multProductos, setMultProducto }}>
-    <CatalogoContext.Provider value={{ catalogoItems, catalogoSecciones, addItem, removeItem, addSeccion, removeSeccion, renombrarSeccion, eliminarSeccion }}>
-    <div className="h-[100dvh] flex flex-col overflow-hidden">
+    <CatalogoContext.Provider value={{ catalogoItems, addItem, removeItem, renombrarSeccion, eliminarSeccion }}>
+    <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-7 md:py-7 xl:px-9">
       {modal && (
         <ModalCrearCotizacion
           items={items.map(({ _id, ...r }) => r)}
@@ -2437,228 +2324,101 @@ export default function Cotizador() {
         />
       )}
 
-      {/* Header */}
-      <div className="flex items-center justify-between px-2.5 pt-3 pb-2 md:px-6 md:pt-6 shrink-0">
-        <div>
-          <h1 className="font-barlow text-2xl md:text-4xl font-bold text-on-surface tracking-wide">COTIZADOR</h1>
-          <p className="text-on-surface-variant text-[10px] md:text-xs font-dm hidden md:block">Selecciona categoría, ingresa medidas y agrega</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Toggle lista / cuadrícula */}
-          <div className="flex border border-white/50 rounded overflow-hidden">
-            <button onClick={() => setVistaMode('lista')}
-              title="Vista lista"
-              className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-dm transition-colors ${vistaMode === 'lista' ? 'bg-on-surface text-white' : 'text-on-surface-variant hover:bg-white/50'}`}>
-              <List size={13} /><span className="hidden sm:inline">Lista</span>
-            </button>
-            <button onClick={() => setVistaMode('cuadricula')}
-              title="Vista cuadrícula"
-              className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-dm border-l border-white/50 transition-colors ${vistaMode === 'cuadricula' ? 'bg-on-surface text-white' : 'text-on-surface-variant hover:bg-white/50'}`}>
-              <LayoutGrid size={13} /><span className="hidden sm:inline">Cuadrícula</span>
-            </button>
-          </div>
-          {items.length > 0 && (
-            <button onClick={() => setItems([])}
-              className="flex items-center gap-1.5 text-xs font-dm text-on-surface-variant border border-white/50 px-2.5 py-1.5 rounded">
-              <RotateCcw size={11} /> Limpiar
-            </button>
-          )}
-        </div>
-      </div>
+      <header className="mb-4 border-b border-slate-200 pb-4">
+        <h1>Nueva cotización</h1>
+        <p className="mt-1 text-sm text-slate-600">Elige un cliente, agrega productos y revisa el resumen.</p>
+      </header>
 
-      {/* Barra de cliente */}
-      <div className="px-2.5 md:px-6 shrink-0">
+      <section aria-labelledby="cliente-cotizador" className="mb-4">
+        <h2 id="cliente-cotizador" className="mb-2 text-sm font-semibold">1. Cliente</h2>
         <ClienteBar
           clienteId={clienteId} setClienteId={setClienteId}
           clienteNombre={clienteNombre} setClienteNombre={setClienteNombre}
           clienteEmpresa={clienteEmpresa} setClienteEmpresa={setClienteEmpresa}
           clientes={clientes} onClienteGuardado={cargarClientes}
         />
-      </div>
+      </section>
 
-      {/* Buscador global */}
-      <div className="px-2.5 md:px-6 pb-2 shrink-0">
-        <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
-          <input
-            value={globalQuery}
-            onChange={e => setGlobalQuery(e.target.value)}
-            placeholder="Buscar en todos los productos..."
-            className="w-full border border-white/50 rounded pl-8 pr-3 py-2 text-sm font-dm focus:outline-none focus:border-on-surface bg-white"
-          />
-          {globalQuery && (
-            <button onClick={() => setGlobalQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
-              <X size={14} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ─── MÓVIL: Tab bar ─────────────────────────────────────────────── */}
-      <div className="flex lg:hidden border-b border-white/40 bg-white/50 backdrop-blur-xl shrink-0 mx-2.5 md:mx-6 rounded-t-widget overflow-hidden">
-        <button
-          onClick={() => setTabMovil('calcular')}
-          className={`flex-1 py-2.5 text-sm font-dm font-medium border-b-2 transition-colors ${
-            tabMovil === 'calcular' ? 'border-primary text-on-surface' : 'border-transparent text-on-surface-variant'
-          }`}>
-          Calcular
-        </button>
-        <button
-          onClick={() => setTabMovil('cotizacion')}
-          className={`flex-1 py-2.5 text-sm font-dm font-medium border-b-2 transition-colors relative ${
-            tabMovil === 'cotizacion' ? 'border-primary text-on-surface' : 'border-transparent text-on-surface-variant'
-          }`}>
-          Cotización
-          {items.length > 0 && (
-            <span className="absolute top-1.5 right-6 w-4 h-4 bg-primary text-white text-[9px] rounded-full flex items-center justify-center font-dm font-bold">
-              {items.length}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* ─── MÓVIL: Vista Calcular ───────────────────────────────────────── */}
-      <div className={`flex-1 overflow-hidden flex flex-col lg:hidden ${tabMovil === 'calcular' ? 'flex' : 'hidden'}`}>
-        {globalQuery.trim() ? (
-          /* Resultados búsqueda global */
-          <div className="flex-1 overflow-hidden flex flex-col mx-2.5 mb-2">
-            <BusquedaGlobalPanel resultados={busquedaGlobal} query={globalQuery} multiplicador={multiplicador} />
-          </div>
-        ) : vistaMode === 'lista' ? (
-          <>
-            {/* Chips de categoría (scroll horizontal) */}
-            <div className="flex gap-2 overflow-x-auto px-2.5 py-2.5 shrink-0 scrollbar-none"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-              {categoriasTodas.map(cat => (
-                <button key={cat.id} onClick={() => setCategoria(cat.id)}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-dm border transition-colors ${
-                    categoria === cat.id
-                      ? 'bg-on-surface text-white border-on-surface'
-                      : 'bg-white text-on-surface-variant border-white/50'
-                  }`}>
-                  {cat.label}
-                </button>
-              ))}
-              <button onClick={crearSeccion}
-                className="shrink-0 px-3 py-1.5 rounded-full text-xs font-dm border border-dashed border-primary text-primary hover:bg-red-50 transition-colors">
-                + Sección
-              </button>
-            </div>
-            {/* Productos */}
-            <div className="flex-1 overflow-y-auto glass-panel mx-2.5 rounded-widget mb-2">
-              <CategoriaPanel categoria={categoria} multiplicador={multiplicador} setMultiplicador={setMultiplicador} />
-            </div>
-          </>
-        ) : (
-          /* Vista cuadrícula */
-          <CuadriculaPanel
-            categoria={categoria} setCategoria={setCategoria} categorias={categoriasTodas}
-            multiplicador={multiplicador} setMultiplicador={setMultiplicador}
-          />
+      <div aria-label="Vista del cotizador" className="mb-3 grid grid-cols-2 gap-1 rounded-md border border-slate-200 bg-white p-1 lg:hidden">
+        {[['calcular', 'Productos'], ['cotizacion', `Resumen${items.length ? ` (${items.length})` : ''}`]].map(([id, nombre]) =>
+          <button key={id} type="button" aria-pressed={tabMovil === id} onClick={() => setTabMovil(id)}
+            className={`min-h-10 rounded text-sm font-semibold ${tabMovil === id ? 'bg-red-50 text-primary' : 'text-slate-600'}`}>
+            {nombre}
+          </button>
         )}
       </div>
 
-      {/* ─── MÓVIL: Vista Cotización ─────────────────────────────────────── */}
-      <div className={`flex-1 overflow-hidden flex flex-col lg:hidden glass-panel mx-2.5 rounded-widget mb-2 ${tabMovil === 'cotizacion' ? 'flex' : 'hidden'}`}>
-        <QuotePanel
-          items={items} setItems={setItems}
-          conIva={conIva} setConIva={setConIva}
-          onCrear={() => setModal(true)}
-        />
-      </div>
-
-      {/* ─── DESKTOP: Layout 3 columnas (con divisor arrastrable) ────────── */}
-      <div className="hidden lg:flex gap-3 flex-1 overflow-hidden px-6 pb-6 md:px-8 md:pb-8">
-        {/* Categorías — lista o cuadrícula */}
-        <div className={`glass-panel rounded-widget overflow-y-auto shrink-0 ${vistaMode === 'cuadricula' ? 'w-72' : 'w-56'}`}>
-          {vistaMode === 'lista' ? (
-            <>
-              {categoriasTodas.map(cat => {
-                const activa = categoria === cat.id
-                return (
-                  <div key={cat.id}
-                    className={`group w-full flex items-center border-l-2 transition-all ${
-                      activa
-                        ? 'border-primary bg-white/50'
-                        : 'border-transparent hover:bg-white/50'
-                    }`}>
-                    <button onClick={() => setCategoria(cat.id)}
-                      className={`flex-1 text-left px-3 py-2.5 text-sm font-dm ${activa ? 'font-medium text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}>
-                      {cat.label}
-                    </button>
-                    <div className="pr-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <SeccionAcciones id={cat.id} />
-                    </div>
-                  </div>
-                )
-              })}
-              <button onClick={crearSeccion}
-                className="w-full text-left px-3 py-2.5 text-sm font-dm border-l-2 border-transparent text-primary hover:bg-white/50 transition-all">
-                + Nueva sección
-              </button>
-            </>
-          ) : (
-            <div className="grid grid-cols-2 gap-1.5 p-2">
-              {categoriasTodas.map(cat => {
-                const activa = cat.id === categoria
-                return (
-                  <button key={cat.id} onClick={() => setCategoria(cat.id)}
-                    className={`text-left p-2.5 rounded border transition-all ${activa ? 'bg-on-surface border-on-surface' : 'bg-white border-white/50 hover:border-on-surface'}`}>
-                    <div className="flex items-start justify-between gap-1">
-                      <p className={`text-xs font-dm font-semibold leading-tight ${activa ? 'text-white' : 'text-on-surface'}`}>{cat.label}</p>
-                      <SeccionAcciones id={cat.id} activa={activa} />
-                    </div>
+      <div className="quote-workbench grid items-start gap-4" style={{ '--quote-summary-width': `${cartWidth}px` }}>
+        <section aria-labelledby="productos-cotizador" className={`studio-surface min-w-0 ${tabMovil === 'calcular' ? 'block' : 'hidden lg:block'}`}>
+          <div className="space-y-3 border-b border-slate-200 px-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="productos-cotizador" className="text-base font-bold">2. Productos y servicios</h2>
+              <div className="flex items-center gap-1">
+                {[['lista', 'Selector', List], ['cuadricula', 'Cuadrícula', LayoutGrid]].map(([id, nombre, Icon]) =>
+                  <button key={id} type="button" onClick={() => setVistaMode(id)} aria-label={nombre} aria-pressed={vistaMode === id}
+                    title={nombre} className={`studio-control grid h-8 w-8 place-items-center ${vistaMode === id ? 'border-slate-500 bg-slate-100' : ''}`}>
+                    <Icon size={15} />
                   </button>
-                )
-              })}
-              <button onClick={crearSeccion}
-                className="text-left p-2.5 rounded border border-dashed border-primary text-primary hover:bg-red-50 transition-all">
-                <p className="text-xs font-dm font-semibold leading-tight">+ Nueva sección</p>
-              </button>
+                )}
+              </div>
             </div>
-          )}
-        </div>
-
-        {/* Productos */}
-        <div className="glass-panel rounded-widget overflow-y-auto flex-1 min-w-0">
-          <div className="sticky top-0 bg-white/70 backdrop-blur-xl border-b border-white/40 px-4 py-2.5 z-10">
-            {globalQuery.trim() ? (
-              <p className="text-sm font-dm text-on-surface-variant">
-                {busquedaGlobal.length} resultado{busquedaGlobal.length !== 1 ? 's' : ''} para "{globalQuery}"
-              </p>
-            ) : (
-              <h2 className="font-barlow text-sm font-bold tracking-wider text-on-surface uppercase">
-                {categoriasTodas.find(c => c.id === categoria)?.label}
-              </h2>
+            <div className="relative">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input type="search" value={globalQuery} onChange={e => setGlobalQuery(e.target.value)}
+                aria-label="Buscar en todos los productos" placeholder="Buscar en todos los productos…"
+                className="studio-control min-h-10 w-full py-2 pl-9 pr-3 text-sm" />
+            </div>
+            {!hasSearch && (
+              <>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {vistaMode === 'lista' && <select aria-label="Categoría" value={categoria} onChange={e => setCategoria(e.target.value)}
+                    className="studio-control min-h-10 min-w-0 max-w-full flex-1 px-2.5 text-sm">
+                    {categoriasTodas.map(cat => <option key={cat.id} value={cat.id}>{cat.label}</option>)}
+                  </select>}
+                  {categoriaActual && <SeccionAcciones id={categoria} />}
+                  <button type="button" onClick={crearSeccion} className="studio-control inline-flex min-h-9 items-center gap-1 px-2.5 text-xs font-medium">
+                    <Plus size={14} /> Nueva sección
+                  </button>
+                </div>
+                {vistaMode === 'cuadricula' && <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {categoriasTodas.map(cat => <button key={cat.id} type="button" onClick={() => setCategoria(cat.id)} aria-pressed={categoria === cat.id}
+                    className={`min-h-10 rounded-md border px-2 py-1.5 text-left text-xs ${categoria === cat.id ? 'border-primary bg-red-50 font-semibold text-primary' : 'border-slate-200 hover:bg-slate-50'}`}>
+                    {cat.label}
+                  </button>)}
+                </div>}
+              </>
             )}
           </div>
-          {globalQuery.trim() ? (
-            busquedaGlobal.length > 0
-              ? busquedaGlobal.map(p => <ProductoFila key={`${p.catId}-${p.id}`} producto={p} multiplicador={multiplicador} />)
-              : <p className="p-6 text-sm text-on-surface-variant font-dm text-center">No se encontró ningún producto</p>
-          ) : (
+
+          {hasSearch ? <>
+            <p className="border-b border-slate-200 px-4 py-2.5 text-sm text-slate-600" aria-live="polite">
+              {busquedaGlobal.length} resultado{busquedaGlobal.length !== 1 ? 's' : ''} para «{globalQuery.trim()}»
+            </p>
+            {busquedaGlobal.length ? busquedaGlobal.map(p => <ProductoFila key={`${p.catId}-${p.id}`} producto={p} multiplicador={multiplicador} />)
+              : <p className="p-5 text-sm text-slate-600">Prueba con otro nombre de producto.</p>}
+          </> : (
             <CategoriaPanel categoria={categoria} multiplicador={multiplicador} setMultiplicador={setMultiplicador} />
           )}
-        </div>
+        </section>
 
-        {/* Divisor arrastrable: achica o ensancha la Cotización */}
-        <div onMouseDown={iniciarArrastreCarrito} title="Arrastra para ensanchar o achicar la cotización"
-          className="shrink-0 w-2 self-stretch flex items-center justify-center cursor-col-resize group">
-          <div className="w-1 h-12 rounded-full bg-on-surface-variant/30 group-hover:bg-primary transition-colors" />
-        </div>
-
-        {/* Cotización */}
-        <div style={{ width: `${cartWidth}px` }} className="shrink-0 glass-panel rounded-widget flex flex-col overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-white/40 flex items-center justify-between shrink-0">
-            <h2 className="font-barlow text-sm font-bold tracking-wider">COTIZACIÓN</h2>
-            <span className="text-xs text-on-surface-variant font-dm">{items.length} ítem{items.length !== 1 ? 's' : ''}</span>
+        <aside aria-labelledby="resumen-cotizador" className={`quote-summary studio-surface min-w-0 ${tabMovil === 'cotizacion' ? 'block' : 'hidden lg:block'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-200 px-4 py-3.5">
+            <h2 id="resumen-cotizador" className="text-base font-bold">3. Resumen</h2>
+            <span className="text-xs tabular-nums text-slate-600" aria-live="polite">{items.length} ítem{items.length !== 1 ? 's' : ''}</span>
           </div>
-          <QuotePanel
-            items={items} setItems={setItems}
-            conIva={conIva} setConIva={setConIva}
-            onCrear={() => setModal(true)}
-          />
-        </div>
+          <QuotePanel items={items} setItems={setItems} conIva={conIva} setConIva={setConIva} onCrear={() => setModal(true)} />
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-200 px-4 py-2.5">
+            <details className="hidden text-xs text-slate-600 lg:block">
+              <summary className="cursor-pointer py-1">Ancho del resumen</summary>
+              <input type="range" min="280" max="440" step="10" value={cartWidth} onChange={cambiarAnchoResumen}
+                aria-label="Ancho del resumen" className="block w-28 accent-primary" />
+            </details>
+            {items.length > 0 && <button type="button" onClick={() => { if (confirm('¿Quitar todos los ítems de esta cotización?')) setItems([]) }}
+              className="ml-auto flex items-center gap-1.5 rounded px-1 py-1 text-xs text-slate-600 hover:text-primary">
+              <RotateCcw size={12} /> Limpiar ítems
+            </button>}
+          </div>
+        </aside>
       </div>
     </div>
     </CatalogoContext.Provider>

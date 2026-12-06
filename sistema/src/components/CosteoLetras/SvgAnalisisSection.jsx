@@ -4,10 +4,8 @@ import {
   parseSvgPiezas, calcularEscala, escalarPiezas,
   calcularAreaRellena, nestearPiezas, calcularCantos,
 } from '../../utils/nestingLetras'
-import { GRUPO_ACRILICO, GRUPO_TROVICEL, ALTURAS_CANTO_CM, ALTO_CANTO_DEFAULT_CM } from '../../data/costeoLetras'
+import { ALTURAS_CANTO_CM, ALTO_CANTO_DEFAULT_CM } from '../../data/costeoLetras'
 import MesaCanvas from './MesaCanvas'
-
-const MATERIALES_PLANCHA = [...GRUPO_ACRILICO, ...GRUPO_TROVICEL]
 
 export default function SvgAnalisisSection({ mesa, setMesa, separacion, setSeparacion, onAplicarSugerencias, sinTitulo = false }) {
   const [svgInfo, setSvgInfo] = useState(null) // { piezas, bboxUnion, svgTextNormalizado, nombreArchivo }
@@ -16,7 +14,6 @@ export default function SvgAnalisisSection({ mesa, setMesa, separacion, setSepar
   const [altoCantoSel, setAltoCantoSel] = useState(String(ALTO_CANTO_DEFAULT_CM))
   const [altoCantoManual, setAltoCantoManual] = useState('')
   const [largoTiraMm, setLargoTiraMm] = useState(1200) // largo de la tira de canto: 1200 (120cm) o 2400 (240cm)
-  const [materialId, setMaterialId] = useState(MATERIALES_PLANCHA[0].id)
   const [areaM2, setAreaM2] = useState(0)
   const [calculandoArea, setCalculandoArea] = useState(false)
   const [logoImg, setLogoImg] = useState(null) // imagen rasterizada del logo para dibujar las piezas reales
@@ -114,11 +111,6 @@ export default function SvgAnalisisSection({ mesa, setMesa, separacion, setSepar
   // Tamaño total del diseño (bounding box) en m², para el precio por m².
   const altoRealM = svgInfo?.bboxUnion?.width ? (anchoNum / 100) * (svgInfo.bboxUnion.height / svgInfo.bboxUnion.width) : 0
   const m2Total = anchoNum > 0 ? Math.round((anchoNum / 100) * altoRealM * 1000) / 1000 : 0
-
-  const handleAplicar = () => {
-    if (!totalPlanchas || !areaM2) return
-    onAplicarSugerencias({ materialId, totalPlanchas, areaM2 })
-  }
 
   return (
     <div className="divide-y divide-birth-gray-2">

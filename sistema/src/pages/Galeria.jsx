@@ -77,7 +77,7 @@ function FormSubida({ onClose, onSaved }) {
     <div className="fixed inset-0 bg-black/50 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
       <div className="glass-panel bg-white/90 rounded-t-[32px] md:rounded-widget w-full max-w-lg shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/40 sticky top-0 bg-white/90 backdrop-blur-xl rounded-t-[32px] md:rounded-t-widget">
-          <h2 className="font-barlow text-xl font-bold tracking-wide">NUEVA FOTO</h2>
+          <h2 className="font-barlow text-xl font-bold tracking-wide">Publicar foto</h2>
           <button onClick={onClose} className="text-on-surface-variant hover:text-on-surface"><X size={18} /></button>
         </div>
 
@@ -153,6 +153,9 @@ function FormSubida({ onClose, onSaved }) {
             </div>
           </div>
 
+          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+            La foto se puede mostrar en el catálogo público de BSPublicidad. Si la marcas como destacada, también aparecerá en el banner de inicio. Sube solo imágenes autorizadas para publicación.
+          </p>
           <div className="flex gap-3 pt-2 pb-safe">
             <button type="submit" disabled={subiendo}
               className="flex-1 bg-primary text-on-primary py-2.5 rounded-full text-sm font-dm font-medium hover:bg-primary-container transition-colors disabled:opacity-60 shadow-lg shadow-primary/20">
@@ -196,7 +199,7 @@ export default function Galeria() {
 
       <div className="flex items-center justify-between gap-3 mb-5 md:mb-8">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">GALERÍA</h1>
+          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Galería</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">{items.length} fotos · alimenta el banner y el catálogo del sitio público</p>
         </div>
         <button onClick={() => setModal(true)}

@@ -85,7 +85,7 @@ function CategoriaCostos({ categoria, estados, precios, onToggle, onCantidad, on
   )
 
   return (
-    <section className="overflow-hidden rounded-widget border border-white/50 bg-white/35">
+    <section className="studio-surface overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-white/50 bg-white/45 px-4 py-3">
         <div>
           <h2 className="font-barlow text-base font-bold uppercase tracking-wide text-on-surface">{categoria.nombre}</h2>
@@ -180,7 +180,7 @@ export default function CosteoLetrasPanel() {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
       <div className="min-w-0 space-y-4">
-        <section className="overflow-hidden rounded-widget border border-white/50 bg-white/35">
+        <section className="studio-surface overflow-hidden">
           <TamanoLetrasSection
             mesa={mesa}
             setMesa={setMesa}
@@ -209,11 +209,11 @@ export default function CosteoLetrasPanel() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-wider text-on-surface-variant">Resumen del proyecto</p>
-            <h2 className="mt-1 font-barlow text-xl font-bold text-on-surface">COSTO REAL</h2>
+            <h2 className="mt-1 font-barlow text-xl font-bold text-on-surface">Costo del proyecto</h2>
           </div>
           <button
             type="button"
-            onClick={limpiarProyecto}
+            onClick={() => { if (confirm('¿Limpiar las cantidades y el área de este proyecto?')) limpiarProyecto() }}
             title="Limpiar cantidades seleccionadas"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/60 bg-white/60 text-on-surface-variant transition-colors hover:text-primary"
           >
@@ -236,7 +236,7 @@ export default function CosteoLetrasPanel() {
             <span className="font-barlow text-3xl font-bold tabular-nums text-on-surface">{clp(totalCosto)}</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-on-surface-variant">
-            No se aplica margen ni IVA adicional. Los materiales marcados “+ IVA” ya usan su costo final.
+            Este es un costo de producción, no un precio de venta. Cuando el precio base viene de un proveedor que cobra IVA, aquí se usa su costo final; no se vuelve a sumar.
           </p>
         </div>
 
@@ -249,6 +249,7 @@ export default function CosteoLetrasPanel() {
               step="0.001"
               value={m2Proyecto}
               onChange={(event) => setM2Proyecto(event.target.value)}
+              aria-label="Área del proyecto en metros cuadrados"
               placeholder="0"
               className="h-10 min-w-0 flex-1 rounded-lg border border-white/70 bg-white px-3 text-right text-sm tabular-nums focus:border-primary focus:outline-none"
             />
@@ -264,7 +265,7 @@ export default function CosteoLetrasPanel() {
           {estadoGuardado === 'guardando' && 'Guardando precios…'}
           {estadoGuardado === 'guardado' && <><Check size={13} className="text-green-600" /> Precios guardados</>}
           {estadoGuardado === 'error' && <span className="text-primary">No se pudieron guardar los precios.</span>}
-          {!estadoGuardado && 'Los precios se guardan al salir de cada campo.'}
+          {!estadoGuardado && 'Los cambios a los precios base se guardan para otros proyectos.'}
         </div>
       </aside>
     </div>

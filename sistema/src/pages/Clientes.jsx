@@ -154,7 +154,7 @@ function FichaCliente({ cliente, cotizaciones, onEdit, onDelete, onClose, onNuev
           <div className="flex gap-2 flex-wrap">
             {cliente.telefono && (
               <a href={whatsappUrl(cliente.telefono)} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366]/10 border border-[#25D366]/30 text-[#25D366] text-xs font-dm font-medium active:bg-[#25D366]/20">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366]/10 border border-[#25D366]/30 text-green-700 text-xs font-dm font-medium active:bg-[#25D366]/20">
                 <WhatsAppIcon size={13} /> WhatsApp
               </a>
             )}
@@ -323,7 +323,7 @@ export default function Clientes() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3 mb-5 md:mb-8">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">CLIENTES</h1>
+          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Clientes</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">{clientes.length} clientes registrados</p>
         </div>
         <button onClick={() => setModal('nuevo')}
@@ -336,7 +336,7 @@ export default function Clientes() {
       <div className="relative mb-5 max-w-sm">
         <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
         <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
-          placeholder="Buscar por nombre o empresa..."
+          aria-label="Buscar clientes" placeholder="Buscar por nombre o empresa…"
           className="w-full pl-10 pr-4 py-2.5 border border-white/60 rounded-full text-sm font-dm focus:outline-none focus:border-primary bg-white/50 focus:bg-white" />
       </div>
 
@@ -381,11 +381,11 @@ export default function Clientes() {
                 {/* Botones de contacto rápido */}
                 {(c.telefono || c.correo) && (
                   <div className={`border-t border-white/40 grid divide-x divide-white/40 ${
-                    c.telefono && c.correo ? 'grid-cols-3' : 'grid-cols-2'
+                    c.telefono && c.correo ? 'grid-cols-3' : c.telefono ? 'grid-cols-2' : 'grid-cols-1'
                   }`}>
                     {c.telefono && (
                       <a href={whatsappUrl(c.telefono)} target="_blank" rel="noopener noreferrer"
-                        className="py-2.5 flex flex-col items-center gap-1 text-[#25D366] active:bg-white/50 text-[10px] font-dm">
+                        className="py-2.5 flex flex-col items-center gap-1 text-green-700 active:bg-white/50 text-[10px] font-dm">
                         <WhatsAppIcon size={15} /><span>WhatsApp</span>
                       </a>
                     )}
@@ -430,15 +430,15 @@ export default function Clientes() {
               {filtrados.map(c => {
                 const nCot = cotizaciones.filter(ct => ct.clienteId === c.id).length
                     return (
-                  <tr key={c.id} className="hover:bg-white/50 cursor-pointer transition-colors" onClick={() => setFicha(c)}>
-                    <td className="px-5 py-3"><NombreCliente cliente={c} /></td>
+                  <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50">
+                    <td className="px-5 py-3"><button type="button" onClick={() => setFicha(c)} className="text-left hover:underline"><NombreCliente cliente={c} /></button></td>
                     <td className="px-3 py-3 text-on-surface-variant">{c.direccion || c.ciudad || '—'}</td>
                     <td className="px-3 py-3 text-on-surface-variant">{c.telefono || '—'}</td>
                     <td className="px-3 py-3 text-center">
                       <span className="inline-block bg-white/60 px-2 py-0.5 rounded-full text-xs font-medium">{nCot}</span>
                     </td>
                     <td className="px-5 py-3">
-                      <div className="flex items-center gap-1 justify-end" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center gap-1 justify-end">
                         {c.correo && (
                           <a href={`mailto:${c.correo}`} className="p-1.5 text-on-surface-variant hover:text-on-surface rounded-full hover:bg-white/60" title="Correo">
                             <Mail size={14} />
@@ -446,15 +446,15 @@ export default function Clientes() {
                         )}
                         {c.telefono && (
                           <a href={whatsappUrl(c.telefono)} target="_blank" rel="noopener noreferrer"
-                            className="p-1.5 text-[#25D366] hover:opacity-70 rounded-full hover:bg-white/60" title="WhatsApp">
+                            className="p-1.5 text-green-700 hover:opacity-70 rounded-full hover:bg-white/60" title="WhatsApp">
                             <WhatsAppIcon size={14} />
                           </a>
                         )}
                         <button onClick={() => { setEditando(c); setModal('edit') }} className="p-1.5 text-on-surface-variant hover:text-on-surface rounded-full hover:bg-white/60" title="Modificar">
                           <Edit2 size={14} />
                         </button>
-                        <button onClick={() => { if (confirm('¿Eliminar?')) handleDelete(c.id) }} className="p-1.5 text-on-surface-variant hover:text-primary rounded-full hover:bg-white/60" title="Eliminar">
-                          <Trash2 size={14} />
+                        <button type="button" onClick={() => setCardMenu(c)} className="p-1.5 text-slate-600 hover:bg-slate-100 rounded" aria-label="Más opciones del cliente">
+                          <MoreVertical size={16} />
                         </button>
                       </div>
                     </td>

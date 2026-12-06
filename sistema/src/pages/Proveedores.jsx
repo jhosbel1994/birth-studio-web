@@ -169,7 +169,7 @@ export default function Proveedores() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4 md:mb-6 px-0.5 md:px-0">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">PROVEEDORES</h1>
+          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Proveedores</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">{proveedores.length} proveedores · precios de materiales</p>
         </div>
         <button onClick={() => setModal({})}
@@ -181,7 +181,7 @@ export default function Proveedores() {
       {/* Buscador */}
       <div className="relative flex-1 md:max-w-xs mb-4">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-        <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar proveedor o material…"
+        <input value={busqueda} onChange={e => setBusqueda(e.target.value)} aria-label="Buscar proveedores" placeholder="Buscar proveedor o material…"
           className="w-full pl-9 pr-3 py-2.5 rounded-full border border-white/50 bg-white/50 text-sm font-dm focus:outline-none focus:border-on-surface" />
       </div>
 
@@ -190,22 +190,22 @@ export default function Proveedores() {
           {proveedores.length === 0 ? 'Sin proveedores. Agrega el primero.' : 'Sin resultados.'}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="studio-surface divide-y divide-slate-200">
           {filtrados.map(p => {
             const wa = telWhatsApp(p.telefono)
             return (
-              <div key={p.id} className="glass-panel rounded-widget p-4 flex flex-col">
+              <div key={p.id} className="px-4 py-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <Truck size={17} className="text-on-surface-variant shrink-0" />
-                      <p className="font-barlow text-lg font-bold text-on-surface leading-tight truncate">{p.nombre}</p>
+                      <p className="font-barlow text-base font-bold text-on-surface leading-tight break-words">{p.nombre}</p>
                     </div>
                     {p.direccion && <p className="text-[11px] text-on-surface-variant font-dm mt-1 flex items-center gap-1"><MapPin size={12} /> {p.direccion}</p>}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => setModal({ ...p })} title="Editar" className="p-1.5 rounded border border-white/50 text-on-surface-variant hover:border-on-surface hover:text-on-surface"><Edit2 size={14} /></button>
-                    <button onClick={() => setConfirmDelete(p)} title="Eliminar" className="p-1.5 rounded border border-red-200 text-primary hover:bg-red-50"><Trash2 size={14} /></button>
+                    <button onClick={() => setConfirmDelete(p)} title="Eliminar" className="p-1.5 rounded border border-white/50 text-slate-600 hover:bg-red-50 hover:text-primary"><Trash2 size={14} /></button>
                   </div>
                 </div>
 
@@ -239,7 +239,7 @@ export default function Proveedores() {
                     <div className="space-y-1">
                       {(p.materiales || []).map((m, idx) => (
                         <div key={idx} className="flex items-center justify-between gap-2 text-sm font-dm">
-                          <span className="text-on-surface truncate">{m.nombre} <span className="text-on-surface-variant text-[11px]">/{m.unidad}</span></span>
+                          <span className="text-on-surface break-words">{m.nombre} <span className="text-on-surface-variant text-[11px]">/{m.unidad}</span></span>
                           <span className="font-semibold text-on-surface shrink-0">{clp(m.precio)}</span>
                         </div>
                       ))}

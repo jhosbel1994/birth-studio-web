@@ -9,7 +9,7 @@ export default function CosteoLetras() {
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-on-surface-variant">
           Calcula el costo real del proyecto por materiales, iluminación, insumos, servicios y mano de obra.
-          Los precios son editables y se guardan para el próximo cálculo.
+          Revisa primero las medidas. Los cambios al precio base se guardan en el catálogo para próximos trabajos.
         </p>
       </header>
 

@@ -347,10 +347,6 @@ export async function getMultiplicadoresInstalacion() {
   return snap.exists() ? (snap.data().valores || {}) : {}
 }
 
-export async function saveMultiplicadoresInstalacion(valores) {
-  await setDoc(doc(db, 'settings', MULTIPLICADORES_ID), { valores }, { merge: true })
-}
-
 // ─── MULTIPLICADOR POR ÍTEM (override individual, 2.0–4.0) ───────────────────
 // Cada ítem del catálogo puede fijar su propio multiplicador. Si existe un
 // valor guardado acá, manda sobre el multiplicador de instalación de la

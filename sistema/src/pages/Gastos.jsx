@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useState, useEffect, useRef } from 'react'
 import {
   saveGasto, deleteGastoConReversa, savePagoConRetiro, deletePagoConReversa,
@@ -328,7 +329,7 @@ function ModalPago({ cotizaciones, onClose, onSave }) {
     <div className="fixed inset-0 bg-black/50 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
       <div className="glass-panel bg-white/90 rounded-t-[32px] md:rounded-widget w-full max-w-md shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 md:px-6 py-4 border-b border-white/40 sticky top-0 bg-white/90 backdrop-blur-xl rounded-t-[32px] md:rounded-t-widget">
-          <h2 className="font-barlow text-xl font-bold tracking-wide">REGISTRAR PAGO</h2>
+          <h2 className="font-barlow text-xl font-bold tracking-wide">Registrar pago</h2>
           <button onClick={onClose} className="text-on-surface-variant hover:text-on-surface"><X size={18} /></button>
         </div>
         <form onSubmit={e => { e.preventDefault(); if (!form.monto) return; onSave(form) }} className="p-5 md:p-6 space-y-4">
@@ -403,6 +404,8 @@ function ModalPago({ cotizaciones, onClose, onSave }) {
 }
 
 export default function Gastos() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [gastos, setGastos] = useState([])
   const [pagos, setPagos] = useState([])
   const [cotizaciones, setCotizaciones] = useState([])
@@ -421,6 +424,13 @@ export default function Gastos() {
     const u3 = subscribeCotizaciones(setCotizaciones)
     return () => { u1(); u2(); u3() }
   }, [])
+
+  useEffect(() => {
+    if (location.state?.registro !== 'pago') return
+    setTab('ingresos')
+    setModalPago(true)
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true })
+  }, [location, navigate])
 
   const enAmbito = (x) => ambitoFiltro === 'todos' || ambitoDe(x) === ambitoFiltro
   const gastosMes = gastos.filter(g => g.fecha?.startsWith(mesFiltro) && enAmbito(g))
@@ -471,11 +481,11 @@ export default function Gastos() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 md:mb-8">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">GASTOS & FINANZAS</h1>
+          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">Finanzas</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">Seguimiento de ingresos y gastos</p>
         </div>
         <div className="flex gap-2">
-          <select value={mesFiltro} onChange={e => setMesFiltro(e.target.value)}
+          <select aria-label="Mes de finanzas" value={mesFiltro} onChange={e => setMesFiltro(e.target.value)}
             className="border border-white/60 rounded-full px-4 py-2 text-sm font-dm bg-white/50 focus:outline-none focus:border-primary focus:bg-white">
             {meses.map(m => {
               const [y, mo] = m.split('-')
@@ -522,7 +532,7 @@ export default function Gastos() {
         <div className="glass-panel rounded-widget p-4 md:p-5">
           <div className="flex items-center gap-2 mb-1">
             <DollarSign size={16} className={ganancia >= 0 ? 'text-green-500' : 'text-primary'} />
-            <p className="text-xs text-on-surface-variant font-dm uppercase tracking-wider">Balance {ambTexto}</p>
+            <p className="text-xs text-on-surface-variant font-dm uppercase tracking-wider">Ingresos menos gastos · {ambTexto}</p>
           </div>
           <p className={`font-barlow text-2xl md:text-3xl font-bold ${ganancia >= 0 ? 'text-green-700' : 'text-primary'}`}>{clp(ganancia)}</p>
         </div>

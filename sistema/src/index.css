@@ -147,3 +147,56 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Marco del sistema. La superficie operativa no se aplica a los editores. */
+.studio-sidebar, .studio-workspace { color: #20242b; }
+.studio-sidebar { background: #fff; border-right: 1px solid #e2e7ee; }
+.studio-nav-link {
+  display: flex; align-items: center; gap: .65rem; min-height: 2.25rem;
+  padding: .35rem .65rem; border-radius: .4rem;
+  font-size: .875rem; font-weight: 500; color: #455161;
+}
+.studio-nav-link:hover { background: #f3f5f8; color: #20242b; }
+.studio-nav-link[aria-current="page"] { background: #fceeed; color: #9c0812; font-weight: 700; }
+.studio-nav-link > svg { flex: none; }
+.studio-control {
+  background: #fff; border: 1px solid #dce2e9; border-radius: .4rem; color: #20242b;
+}
+.studio-control:hover { background: #f3f5f8; border-color: #aeb9c7; }
+.studio-workspace { background: #f5f6f8; }
+.studio-workspace .glass-panel,
+.studio-surface {
+  background: #fff; border: 1px solid #dce2e9;
+  border-radius: .625rem; box-shadow: none; backdrop-filter: none;
+}
+.studio-workspace .glass-panel :is(header,thead) { border-color: #e2e7ee; }
+.studio-workspace :is(h1,h2,h3,h4,h5,.font-barlow) {
+  font-family: 'DM Sans', sans-serif; letter-spacing: normal; text-transform: none;
+}
+.studio-workspace h1 { font-size: clamp(1.625rem, 2.4vw, 2.05rem); line-height: 1.2; letter-spacing: -.03em; }
+.studio-workspace h2 { letter-spacing: -.015em; }
+.studio-workspace .text-on-surface-variant { color: #4b5665; }
+.studio-workspace :is(.border-white\/40,.border-white\/50,.border-white\/60) { border-color: #dce2e9; }
+.studio-workspace :is(.divide-white\/40,.divide-white\/50) > :not([hidden]) ~ :not([hidden]) { border-color: #e6eaf0; }
+.studio-workspace :is(button,a,input,select,textarea).rounded-full { border-radius: .45rem; }
+.studio-workspace .shadow-primary\/20 { box-shadow: none; }
+.app-shell :is(.studio-sidebar,.mobile-app-header,.studio-mobile-dialog,.studio-workspace) :is(button,a,input,select,textarea,summary):focus-visible {
+  outline: 2px solid #bc000a; outline-offset: 2px;
+}
+.app-shell:has(.studio-workspace) { overflow-x: clip; }
+@media (max-width: 1023px) {
+  .studio-workspace { padding-bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+.quote-workbench { container-type: inline-size; }
+@container (min-width: 1020px) {
+  .quote-product { flex-direction: row; align-items: center; }
+}
+@media (min-width: 1024px) {
+  .quote-workbench { grid-template-columns: minmax(0, 1fr) clamp(17.5rem, var(--quote-summary-width), 38%); }
+  .quote-summary { position: sticky; top: 1rem; }
+  .quote-items { max-height: min(28dvh, 20rem); overflow: auto; }
+}
+@media (min-width: 1024px) and (max-height: 560px) {
+  .quote-summary { position: static; }
+}
