@@ -88,3 +88,12 @@ body:not(.corporate-home)>footer{max-width:none;background:#18181b;color:#d4d4d8
 @media(max-width:760px){.b-news__slide{grid-template-columns:minmax(0,1fr);gap:8px}.b-news__link{justify-self:start;margin-left:21px}.b-news__inner{padding-top:20px;padding-bottom:8px}.b-news__description{font-size:12px}.b-news__slide h2{font-size:19px}.b-workflow__list{grid-template-columns:1fr;gap:26px}.b-workflow__step:last-child{grid-column:auto}.b-workflow__step:not(:last-child)::after{display:block;width:1px;left:21px;right:auto;top:54px;height:calc(100% - 38px);transform-origin:top}.b-workflow.is-ready:not(.is-visible) .b-workflow__step::after{transform:scaleY(0)}.b-workflow__copy{padding:4px 0 0}.b-payments{padding:22px}.b-payments__grid{gap:26px}}
 @media(max-width:480px){.b-payments__grid{grid-template-columns:1fr}.b-workflow__step{gap:16px}.b-workflow__copy h3{font-size:18px}.b-workflow__copy p{font-size:13px}.b-payments__grid h4{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.b-news__slide,.b-workflow__step,.b-workflow__step::after,.b-workflow__number{transition:none}.b-workflow.is-ready:not(.is-visible) .b-workflow__step{opacity:1;transform:none}.b-workflow.is-ready:not(.is-visible) .b-workflow__step::after{transform:none}}
+
+/* Preferencias de medición de la web pública. */
+.birth-analytics{position:fixed;z-index:1200;left:16px;bottom:16px;width:min(360px,calc(100% - 92px));padding:14px 16px;border:1px solid #dedee3;border-radius:8px;background:#fff;color:#18181b;box-shadow:0 4px 18px #18181b26;font:14px/1.45 Inter,Arial,sans-serif}
+.birth-analytics[hidden]{display:none}
+.birth-analytics p{margin:0 0 8px}
+#birth-analytics-title{font-weight:700}
+.birth-analytics>div{display:flex;flex-wrap:wrap;gap:8px}
+.birth-analytics button{min-height:44px;padding:6px 11px;border:1px solid #64646a;border-radius:4px;background:#fff;color:#18181b;font:inherit;cursor:pointer}
+.birth-analytics-options{display:block;margin:12px auto;padding:4px 10px;min-height:44px;border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
