@@ -1,5 +1,5 @@
-import { useState, useEffect, useContext, createContext } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useState, useEffect, useRef, useContext, createContext } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   CATEGORIAS, PRODUCTOS, MULTIPLICADORES,
   TARJETAS, BANDERAS_VELA, VOLANTES,
@@ -82,8 +82,8 @@ function MultiplicadorButtons({ multiplicador, setMultiplicador, label = 'Instal
 
 // ─── BARRA DE CLIENTE (top) ────────────────────────────────────────────────
 function ClienteBar({ clienteId, setClienteId, clienteNombre, setClienteNombre, clienteEmpresa, setClienteEmpresa, clientes, onClienteGuardado }) {
-  const [modo, setModo] = useState('existente') // 'existente' | 'rapido'
-  const [nombre, setNombre] = useState('')
+  const [modo, setModo] = useState(() => !clienteId && (clienteNombre || clienteEmpresa) ? 'rapido' : 'existente')
+  const [nombre, setNombre] = useState(clienteNombre)
   const [rut, setRut] = useState('')
   const [guardar, setGuardar] = useState(false)
 
@@ -1733,18 +1733,18 @@ function CategoriaPanel({ categoria, multiplicador, setMultiplicador }) {
 // ─── PREVIEW PDF FULL SCREEN ──────────────────────────────────────────────
 function PreviewPDF({ url, filename, onClose, onDownload }) {
   return (
-    <div className="fixed inset-0 bg-black/95 z-[70] flex flex-col">
-      <div className="bg-on-surface px-5 py-3 flex items-center justify-between shrink-0">
-        <div>
-          <p className="text-white font-barlow text-lg font-bold tracking-wide">VISTA PREVIA</p>
-          <p className="text-white/40 text-xs font-dm">{filename}</p>
+    <div role="dialog" aria-modal="true" aria-label="Vista previa del PDF" className="fixed inset-0 bg-black/95 z-[70] flex flex-col">
+      <div className="bg-on-surface px-3 sm:px-5 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div className="min-w-0 flex-1">
+          <p className="text-white font-barlow text-base sm:text-lg font-bold tracking-wide">VISTA PREVIA</p>
+          <p className="text-white/40 text-xs font-dm truncate">{filename}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button onClick={onDownload}
-            className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded text-sm font-dm hover:bg-red-700 transition-colors">
+            className="flex shrink-0 items-center gap-2 bg-primary text-white px-4 py-2 rounded text-sm font-dm hover:bg-red-700 transition-colors">
             <Download size={14} /> Descargar
           </button>
-          <button onClick={onClose}
+          <button type="button" aria-label="Cerrar vista previa del PDF" onClick={onClose}
             className="p-2 text-white/50 hover:text-white border border-white/20 rounded hover:border-white/50 transition-colors">
             <X size={16} />
           </button>
@@ -1756,7 +1756,7 @@ function PreviewPDF({ url, filename, onClose, onDownload }) {
 }
 
 // ─── MODAL CREAR COTIZACIÓN ────────────────────────────────────────────────
-function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa, cliente: clienteSeleccionado, conIvaInicial = true, onClose, onGuardado }) {
+function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa, cliente: clienteSeleccionado, conIvaInicial = true, exigeVistaPrevia = false, operacionCosteo, onVolverCosteo, onClose, onGuardado }) {
   const [descripcion, setDescripcion] = useState('')
   const [formaPago, setFormaPago] = useState('Transferencia bancaria — 50% anticipo, 50% contra entrega')
   const [plazo, setPlazo] = useState('')
@@ -1770,6 +1770,9 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
   const [loading, setLoading] = useState(false)
   const [msgEmail, setMsgEmail] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [versionVista, setVersionVista] = useState('')
+  const enCurso = useRef(false)
+  const enviadaOGuardada = useRef(null)
   // El prototipo NO se adjunta por defecto. El usuario debe activarlo
   // explicitamente desde "Adjuntar prototipo del letrero al PDF" (allí puede
   // usar el último render generado o subir una imagen propia).
@@ -1801,45 +1804,63 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
     ...(prototipoImg ? { prototipoImg } : {}),
   })
 
+  const huellaComercial = exigeVistaPrevia ? JSON.stringify([buildCot(), clienteSeleccionado?.rut, clienteSeleccionado?.ciudad]) : ''
+  const faltaVistaPrevia = exigeVistaPrevia && versionVista !== huellaComercial
+  const clienteParaDocumento = clienteSeleccionado || { nombre:clienteNombre, empresa:clienteEmpresa }
+  const persistir = async () => {
+    if (enviadaOGuardada.current) return enviadaOGuardada.current
+    const cot = await saveCotizacion(buildCot(),operacionCosteo)
+    enviadaOGuardada.current = cot
+    return cot
+  }
   const guardar = async (conPdf = false) => {
-    setLoading(true)
-    const cot = await saveCotizacion(buildCot())
-    const cliente = await getClienteById(clienteId) || { nombre: clienteNombre, empresa: clienteEmpresa }
-    if (conPdf) await generarCotizacionPDF(cot, cliente, 'download')
-    setLoading(false)
-    onGuardado()
-    onClose()
+    if (faltaVistaPrevia || enCurso.current) return
+    enCurso.current = true
+    setLoading(true); setMsgEmail(null)
+    try {
+      const cot = await persistir()
+      if (conPdf) await generarCotizacionPDF(cot, clienteParaDocumento, 'download')
+      onGuardado(); onClose()
+    } catch {
+      const guardada = enviadaOGuardada.current
+      setMsgEmail({ tipo:'error', texto:guardada
+        ? `La cotización #${guardada.numero} ya está guardada. Falló el PDF; puedes reintentar la descarga sin crear otro folio.`
+        : 'No se pudo confirmar el guardado. Tu revisión sigue abierta; puedes reintentar.' })
+    } finally { enCurso.current=false; setLoading(false) }
   }
 
   const handlePreview = async () => {
+    if (enCurso.current) return
+    enCurso.current = true
     setLoading(true)
     setMsgEmail(null)
     try {
-      const cliente = clienteSeleccionado || { nombre: clienteNombre, empresa: clienteEmpresa }
-      const result = await generarCotizacionPDF({ ...buildCot(), numero: 'BORRADOR' }, cliente, 'preview')
+      const resultado = enviadaOGuardada.current ?? buildCot()
+      const result = await generarCotizacionPDF({ ...resultado, numero: 'BORRADOR' }, clienteParaDocumento, 'preview')
       setPreview(result)
+      setVersionVista(huellaComercial)
     } catch {
       setMsgEmail({ tipo: 'error', texto: 'No se pudo generar la vista previa. Tu cotización sigue sin guardar.' })
     } finally {
-      setLoading(false)
+      enCurso.current=false; setLoading(false)
     }
   }
 
   const handleEnviarEmail = async () => {
-    if (!emailCliente.trim()) return
-    setLoading(true)
-    setMsgEmail(null)
-    const cot = await saveCotizacion(buildCot())
-    const cliente = await getClienteById(clienteId) || { nombre: clienteNombre, empresa: clienteEmpresa }
-
+    if (!emailCliente.trim() || faltaVistaPrevia || enCurso.current) return
+    enCurso.current = true
+    setLoading(true); setMsgEmail(null)
     try {
-      await enviarCotizacionEmailJS(cot, cliente, emailCliente)
-      setMsgEmail({ tipo: 'ok', texto: `Email enviado a ${emailCliente}` })
-      onGuardado()
+      const cot = await persistir()
+      await enviarCotizacionEmailJS(cot, clienteParaDocumento, emailCliente)
+      setMsgEmail({ tipo:'ok', texto:`Email enviado a ${emailCliente}` })
+      onGuardado(); onClose()
     } catch (err) {
-      setMsgEmail({ tipo: 'error', texto: `EmailJS falló: ${formatEmailJSError(err)}` })
-    }
-    setLoading(false)
+      const guardada = enviadaOGuardada.current
+      setMsgEmail({tipo:'error',texto:guardada
+        ? `Cotización #${guardada.numero} guardada; no se pudo confirmar el envío. ${formatEmailJSError(err)}`
+        : 'No se pudo guardar la cotización. No se envió un correo.'})
+    } finally { enCurso.current=false; setLoading(false) }
   }
 
   return (
@@ -1865,6 +1886,9 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
             <button onClick={onClose} className="text-on-surface-variant hover:text-on-surface"><X size={18} /></button>
           </div>
           <div className="p-6 space-y-4 overflow-y-auto">
+            {(clienteNombre || clienteEmpresa) && <p className="text-sm text-slate-700">
+              Para: <strong>{clienteEmpresa || clienteNombre}</strong>
+            </p>}
             {/* Resumen items */}
             <div className="bg-white/50 rounded p-3 max-h-28 overflow-y-auto space-y-1">
               {items.map((item, i) => (
@@ -1988,17 +2012,20 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
 
             {/* Botones — 2 filas */}
             <div className="space-y-2 pt-1">
+              {exigeVistaPrevia && <p className="text-xs text-slate-600" role="status">
+                {faltaVistaPrevia ? 'Abre o actualiza la vista previa del PDF antes de guardar. No usa folio.' : 'Vista previa al día. Puedes guardar o volver al costeo.'}
+              </p>}
               {/* Fila 1: preview + guardar + pdf */}
               <div className="flex gap-2">
                 <button onClick={handlePreview} disabled={loading}
                   className="flex items-center justify-center gap-1.5 px-4 py-2.5 border border-white/50 rounded text-sm font-dm hover:border-on-surface transition-colors disabled:opacity-50">
-                  <Eye size={14} /> Vista previa
+                  <Eye size={14} /> Vista previa PDF
                 </button>
-                <button onClick={() => guardar(false)} disabled={loading}
+                <button onClick={() => guardar(false)} disabled={loading || faltaVistaPrevia}
                   className="flex-1 flex items-center justify-center gap-2 bg-on-surface text-white py-2.5 rounded text-sm font-dm hover:bg-gray-800 transition-colors disabled:opacity-60">
                   <Save size={14} /> Guardar
                 </button>
-                <button onClick={() => guardar(true)} disabled={loading}
+                <button onClick={() => guardar(true)} disabled={loading || faltaVistaPrevia}
                   className="flex-1 flex items-center justify-center gap-2 bg-primary text-white py-2.5 rounded text-sm font-dm hover:bg-red-700 transition-colors disabled:opacity-60">
                   <Download size={14} /> {loading ? '...' : 'Guardar + PDF'}
                 </button>
@@ -2006,11 +2033,12 @@ function ModalCrearCotizacion({ items, clienteId, clienteNombre, clienteEmpresa,
               {/* Fila 2: enviar por email */}
               <button
                 onClick={handleEnviarEmail}
-                disabled={loading || !emailCliente.trim()}
+                disabled={loading || faltaVistaPrevia || !emailCliente.trim()}
                 className="w-full flex items-center justify-center gap-2 border border-white/50 py-2.5 rounded text-sm font-dm hover:border-on-surface hover:bg-white/50 transition-colors disabled:opacity-40">
                 <Mail size={14} />
                 {loading ? 'Enviando...' : `Enviar cotización por email`}
               </button>
+              {onVolverCosteo && <button type="button" onClick={onVolverCosteo} className="w-full py-2 text-sm font-semibold text-slate-700 underline">Volver al costeo</button>}
             </div>
           </div>
         </div>
@@ -2131,6 +2159,8 @@ function QuotePanel({ items, setItems, conIva, setConIva, onCrear }) {
 // ─── PÁGINA PRINCIPAL ──────────────────────────────────────────────────────
 export default function Cotizador() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const desdeCosteo = Boolean(location.state?.revisarDesdeCosteo && location.state?.lineasCosteo?.length)
   const clienteInicial = location.state?.cliente
   const [clientes, setClientes] = useState([])
   const [clienteId, setClienteId] = useState(clienteInicial?.id || '')
@@ -2138,10 +2168,10 @@ export default function Cotizador() {
   const [clienteEmpresa, setClienteEmpresa] = useState(() => datosClienteCotizacion(clienteInicial).clienteEmpresa)
   const [categoria, setCategoria] = useState('acrilico')
   const [multiplicador, setMultiplicador] = useState(2)
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState(() => (location.state?.lineasCosteo ?? []).map(item => ({ ...item, _id: crypto.randomUUID() })))
   const [conIva, setConIva] = useState(true)
-  const [modal, setModal] = useState(false)
-  const [tabMovil, setTabMovil] = useState('calcular')
+  const [modal, setModal] = useState(desdeCosteo)
+  const [tabMovil, setTabMovil] = useState(location.state?.lineasCosteo?.length ? 'cotizacion' : 'calcular')
   const [vistaMode, setVistaMode] = useState('lista')
   const [globalQuery, setGlobalQuery] = useState('')
   const [cartWidth, setCartWidth] = useState(() => {
@@ -2319,8 +2349,14 @@ export default function Cotizador() {
           clienteEmpresa={clienteEmpresa}
           cliente={clientes.find(c => c.id === clienteId)}
           conIvaInicial={conIva}
+          exigeVistaPrevia={desdeCosteo}
+          operacionCosteo={desdeCosteo ? location.state?.operacionCosteo : undefined}
+          onVolverCosteo={desdeCosteo ? ()=>navigate('/costeo-letras', { replace:true }) : undefined}
           onClose={() => setModal(false)}
-          onGuardado={() => setItems([])}
+          onGuardado={() => {
+            setItems([])
+            if (desdeCosteo) navigate(location.pathname, { replace:true })
+          }}
         />
       )}
 

@@ -1,9 +1,7 @@
 // ─── ANÁLISIS SVG + NESTING PARA LETRAS CORPÓREAS ────────────────────────────
 // Lógica pura (sin React). Usa solo APIs nativas del navegador: DOMParser,
-// SVGGraphicsElement.getBBox()/getTotalLength() y <canvas>. Nesting por
-// bounding box (shelf packing greedy) — no es nesting por contorno real,
-// la vista previa en <canvas> permite validar manualmente (fuera de alcance
-// según el spec del módulo).
+// SVGGraphicsElement.getBBox()/getTotalLength() y cajas envolventes.
+// No es un anidado por contornos ni un archivo de producción.
 
 const SELECTOR_PIEZAS = 'path, polygon, polyline, rect, circle, ellipse'
 
@@ -21,24 +19,52 @@ export function parseSvgPiezas(svgText) {
     throw new Error('El archivo SVG no se pudo leer (formato inválido).')
   }
 
-  const svgEl = doc.documentElement
-  document.adoptNode(svgEl)
+  const original = doc.documentElement
+  if (original.localName !== 'svg') throw new Error('El archivo no es un SVG.')
+  if (original.querySelector('text, use, image, foreignObject, svg svg')) {
+    throw new Error('Exporta solo las piezas de corte como curvas, sin imágenes, símbolos ni texto editable.')
+  }
+  const originales = Array.from(original.querySelectorAll(SELECTOR_PIEZAS)).filter(esFormaValida)
+  if (!originales.length || originales.length > 400) throw new Error('Usa un SVG de 1 a 400 formas de corte.')
+  // No se adjunta el SVG suministrado al DOM: solo se copian atributos geométricos.
+  const ns = 'http://www.w3.org/2000/svg'
+  const svgEl = document.createElementNS(ns, 'svg')
+  const atributos = ['d','points','x','y','width','height','cx','cy','r','rx','ry','fill-rule','transform']
+  const copiar = (origen, destino, lista) => {
+    for (const attr of lista) if (origen.hasAttribute(attr)) destino.setAttribute(attr, origen.getAttribute(attr))
+  }
+  for (const forma of originales) {
+    let actual = document.createElementNS(ns, forma.localName)
+    copiar(forma, actual, atributos)
+    for (let p = forma.parentElement; p; p = p === original ? null : p.parentElement) {
+      if (!p.hasAttribute('transform')) continue
+      const g = document.createElementNS(ns, 'g')
+      copiar(p, g, ['transform'])
+      g.appendChild(actual)
+      actual = g
+    }
+    svgEl.appendChild(actual)
+  }
   const host = document.createElement('div')
   host.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;'
-  document.body.appendChild(host)
   host.appendChild(svgEl)
-
+  document.body.appendChild(host)
   try {
-    const nodos = Array.from(svgEl.querySelectorAll(SELECTOR_PIEZAS)).filter(esFormaValida)
-    if (nodos.length === 0) {
-      throw new Error('No se detectaron piezas (path/polygon/rect/circle) en el SVG.')
-    }
-
+    const nodos = Array.from(svgEl.querySelectorAll(SELECTOR_PIEZAS))
     const piezas = nodos
       .map((el, i) => {
         const bbox = el.getBBox()
-        const perimetro = typeof el.getTotalLength === 'function' ? el.getTotalLength() : 2 * (bbox.width + bbox.height)
-        return { id: `pieza_${i}`, x: bbox.x, y: bbox.y, w: bbox.width, h: bbox.height, perimetro }
+        const m = el.getCTM()
+        const sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d)
+        if (!sx || !sy || Math.abs(sx - sy) > 0.0001 || Math.abs(m.a * m.c + m.b * m.d) > 0.0001) {
+          throw new Error('Expande las transformaciones del SVG y vuelve a exportarlo para medir el perímetro.')
+        }
+        const puntos = [[bbox.x,bbox.y],[bbox.x+bbox.width,bbox.y],[bbox.x,bbox.y+bbox.height],[bbox.x+bbox.width,bbox.y+bbox.height]]
+          .map(([x,y]) => new DOMPoint(x,y).matrixTransform(m))
+        const xs = puntos.map(p => p.x), ys = puntos.map(p => p.y)
+        const x = Math.min(...xs), y = Math.min(...ys)
+        const perimetro = (typeof el.getTotalLength === 'function' ? el.getTotalLength() : 2 * (bbox.width + bbox.height)) * sx
+        return { id: `pieza_${i}`, x, y, w: Math.max(...xs)-x, h: Math.max(...ys)-y, perimetro }
       })
       .filter(p => p.w > 0 && p.h > 0)
 
@@ -52,24 +78,10 @@ export function parseSvgPiezas(svgText) {
     const maxY = Math.max(...piezas.map(p => p.y + p.h))
     const bboxUnion = { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
 
-    // Recorta el viewBox exactamente al bbox unión de las piezas: así el
-    // rasterizado (calcularAreaRellena) no arrastra márgenes vacíos del
-    // canvas original de Corel/Illustrator y el ancho real ingresado por el
-    // usuario corresponde 1:1 al ancho de este bbox.
-    svgEl.setAttribute('viewBox', `${bboxUnion.x} ${bboxUnion.y} ${bboxUnion.width} ${bboxUnion.height}`)
-    svgEl.setAttribute('width', String(bboxUnion.width))
-    svgEl.setAttribute('height', String(bboxUnion.height))
-
-    return { piezas, bboxUnion, svgTextNormalizado: new XMLSerializer().serializeToString(svgEl) }
+    return { piezas, bboxUnion }
   } finally {
     document.body.removeChild(host)
   }
-}
-
-// mm por unidad SVG, calibrado con el ancho real del diseño ingresado por el usuario
-export function calcularEscala(bboxUnion, anchoRealCm) {
-  if (!bboxUnion?.width) return 0
-  return (anchoRealCm * 10) / bboxUnion.width
 }
 
 export function escalarPiezas(piezas, mmPorUnidad) {
@@ -79,39 +91,6 @@ export function escalarPiezas(piezas, mmPorUnidad) {
     hMm: p.h * mmPorUnidad,
     perimetroMm: p.perimetro * mmPorUnidad,
   }))
-}
-
-// Rasteriza el SVG normalizado y devuelve la fracción de píxeles con alpha>10
-// (área realmente rellena vs. el rectángulo del bbox completo).
-export function calcularAreaRellena(svgTextNormalizado, targetPx = 900) {
-  return new Promise((resolve, reject) => {
-    const blob = new Blob([svgTextNormalizado], { type: 'image/svg+xml' })
-    const url = URL.createObjectURL(blob)
-    const img = new Image()
-    img.onload = () => {
-      try {
-        const aspecto = (img.naturalHeight / img.naturalWidth) || 1
-        const canvas = document.createElement('canvas')
-        canvas.width = targetPx
-        canvas.height = Math.max(1, Math.round(targetPx * aspecto))
-        const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
-        let rellenos = 0
-        for (let i = 3; i < data.length; i += 4) if (data[i] > 10) rellenos++
-        resolve(rellenos / (canvas.width * canvas.height))
-      } catch (err) {
-        reject(err)
-      } finally {
-        URL.revokeObjectURL(url)
-      }
-    }
-    img.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('No se pudo rasterizar el SVG para calcular el área.'))
-    }
-    img.src = url
-  })
 }
 
 // ─── NESTING: MaxRects (Best Short Side Fit) con rotación 0°/90° ──────────────
@@ -195,21 +174,4 @@ function contenidoEn(a, b) {
 }
 function podarContenidos(rects) {
   return rects.filter((r, i) => !rects.some((o, j) => i !== j && contenidoEn(r, o)))
-}
-
-// ─── CANTOS ───────────────────────────────────────────────────────────────
-// tiras: cada una mide el ancho de la mesa (largo de la plancha, 1220mm por
-// defecto); tirasPorPlancha: cuántas caben apiladas en el alto de la mesa.
-export function calcularCantos(perimetroTotalMm, mesaAncho, mesaAlto, altoCantoMm, separacion, largoTiraMm) {
-  const largo = largoTiraMm || mesaAncho
-  if (!perimetroTotalMm || perimetroTotalMm <= 0 || !altoCantoMm) {
-    return { tiras: 0, tirasPorPlancha: 0, planchasCantos: 0, largoTiraMm: largo }
-  }
-  // Las tiras se apilan en el OTRO lado de la plancha: si el largo se parece
-  // al lado largo (2440), se apilan a lo ancho (1220), y viceversa.
-  const ladoApilado = Math.abs(largo - mesaAlto) < Math.abs(largo - mesaAncho) ? mesaAncho : mesaAlto
-  const tiras = Math.ceil(perimetroTotalMm / largo)
-  const tirasPorPlancha = Math.max(1, Math.floor(ladoApilado / (altoCantoMm + separacion)))
-  const planchasCantos = Math.ceil(tiras / tirasPorPlancha)
-  return { tiras, tirasPorPlancha, planchasCantos, largoTiraMm: largo }
 }

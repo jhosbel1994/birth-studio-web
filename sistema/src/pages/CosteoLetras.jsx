@@ -8,8 +8,7 @@ export default function CosteoLetras() {
           Costeo de letras corpóreas
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-on-surface-variant">
-          Calcula el costo real del proyecto por materiales, iluminación, insumos, servicios y mano de obra.
-          Revisa primero las medidas. Los cambios al precio base se guardan en el catálogo para próximos trabajos.
+          Calcula cuánto cuesta fabricar y qué precio te deja ganancia. La instalación se evalúa aparte.
         </p>
       </header>
 

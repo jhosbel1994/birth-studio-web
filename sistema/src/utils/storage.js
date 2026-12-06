@@ -24,7 +24,7 @@ const SETTINGS_ID = 'app'
 
 export async function getPin() {
   const snap = await getDoc(doc(db, 'settings', SETTINGS_ID))
-  return snap.exists() ? (snap.data().pin || '2025') : '2025'
+  return typeof snap.data()?.pin === 'string' && snap.data().pin ? snap.data().pin : null
 }
 
 export async function setPin(nuevoPin) {
@@ -71,7 +71,23 @@ export async function getCotizaciones() {
   return snapsToArr(snap)
 }
 
-export async function saveCotizacion(cotizacion) {
+export async function saveCotizacion(cotizacion, operacionCosteo) {
+  if (!cotizacion.id && typeof operacionCosteo === 'string' && /^[a-f0-9-]{36}$/.test(operacionCosteo)) {
+    // Un reintento de la misma revisión no crea otro documento ni adelanta otro folio.
+    const ref = doc(db, 'cotizaciones', operacionCosteo)
+    const contador = doc(db, 'settings', SETTINGS_ID)
+    return runTransaction(db, async tx=>{
+      const existente = await tx.get(ref)
+      if (existente.exists()) return existente.data()
+      const snap = await tx.get(contador)
+      const siguiente = (snap.data()?.ultimoNumeroCotizacion || 238) + 1
+      const ahora = new Date().toISOString()
+      const data = { ...cotizacion, id:operacionCosteo, numero:String(siguiente).padStart(5,'0'), createdAt:ahora, updatedAt:ahora }
+      tx.set(contador,{ultimoNumeroCotizacion:siguiente},{merge:true})
+      tx.set(ref,data)
+      return data
+    })
+  }
   const id = cotizacion.id || crypto.randomUUID()
   const data = { ...cotizacion, id, updatedAt: new Date().toISOString() }
   if (!cotizacion.id) {
@@ -322,6 +338,16 @@ export async function getCosteoLetrasPrecios() {
 
 export async function saveCosteoLetrasPrecios(precios) {
   await setDoc(doc(db, 'settings', COSTEO_LETRAS_ID), { precios }, { merge: true })
+}
+
+// Referencias y jornales internos, con las reglas de acceso de settings.
+export async function getParametrosCosteoLetras() {
+  const snap = await getDoc(doc(db, 'settings', 'parametrosCosteoLetras'))
+  return snap.exists() ? snap.data() : {}
+}
+
+export async function saveParametrosCosteoLetras(parametros) {
+  await setDoc(doc(db, 'settings', 'parametrosCosteoLetras'), parametros, { merge: true })
 }
 
 // ─── PRECIOS DEL CATÁLOGO DEL COTIZADOR (overrides editables persistentes) ───
@@ -685,46 +711,4 @@ export function subscribePagos(cb) {
 
 export function subscribeContratos(cb) {
   return onSnapshot(query(collection(db, 'contratos'), orderBy('createdAt', 'desc')), snap => cb(snapsToArr(snap)))
-}
-
-// ─── MIGRACIÓN DESDE LOCALSTORAGE (se ejecuta solo una vez) ───────────────────
-const MIGRATED_KEY = 'BIRTH_MIGRATED_v1'
-
-export async function migrarDesdeLocalStorage() {
-  if (localStorage.getItem(MIGRATED_KEY)) return
-
-  const colecciones = [
-    { key: 'BIRTH_CLIENTES', col: 'clientes' },
-    { key: 'BIRTH_COTIZACIONES', col: 'cotizaciones' },
-    { key: 'BIRTH_CONTRATOS', col: 'contratos' },
-    { key: 'BIRTH_GASTOS', col: 'gastos' },
-    { key: 'BIRTH_PAGOS', col: 'pagos' },
-    { key: 'BIRTH_MISCELANEOS', col: 'miscelaneos' },
-  ]
-
-  for (const { key, col } of colecciones) {
-    try {
-      const raw = localStorage.getItem(key)
-      if (!raw) continue
-      const items = JSON.parse(raw)
-      if (!Array.isArray(items) || items.length === 0) continue
-      for (const item of items) {
-        if (item.id) await setDoc(doc(db, col, item.id), item)
-      }
-    } catch {}
-  }
-
-  // Migrar settings (número cotización y PIN)
-  try {
-    const settings = JSON.parse(localStorage.getItem('BIRTH_SETTINGS') || '{}')
-    const pin = localStorage.getItem('BIRTH_PIN')
-    const settingsData = {}
-    if (settings.ultimoNumeroCotizacion) settingsData.ultimoNumeroCotizacion = settings.ultimoNumeroCotizacion
-    if (pin) settingsData.pin = pin
-    if (Object.keys(settingsData).length > 0) {
-      await setDoc(doc(db, 'settings', 'app'), settingsData, { merge: true })
-    }
-  } catch {}
-
-  localStorage.setItem(MIGRATED_KEY, '1')
 }
