@@ -390,33 +390,33 @@ export default function MockupVitrina() {
   const m2 = anchoCm > 0 && altoCm > 0 ? (anchoCm * altoCm) / 10000 : 0
 
   return (
-    <div className="min-w-0 px-2.5 py-3 md:p-6 lg:p-8">
-      <div className="mb-5 flex flex-col gap-4 md:mb-8 xl:flex-row xl:items-center xl:justify-between">
+    <div className="studio-editor studio-workspace studio-vitrina min-w-0 px-3 py-4 md:px-6 md:py-5">
+      <div className="mb-4 flex flex-col gap-3 border-b border-slate-200 pb-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="font-barlow text-3xl md:text-4xl font-bold text-on-surface tracking-wide">MOCKUP VITRINA</h1>
+          <h1 className="studio-editor-title">Mockup de vitrina</h1>
           <p className="text-on-surface-variant text-xs md:text-sm font-dm mt-1">
-            Simula gráfica sobre fotos reales de vidrio y pared
+            Coloca tu gráfica sobre una foto de la vitrina, el muro o la fachada.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {guardadoOk && <span className="text-xs font-dm text-secondary hidden sm:inline">Guardado.</span>}
-          {puenteOk && <span className="text-xs font-dm text-secondary hidden sm:inline">Enviado a Prototipo.</span>}
+          {guardadoOk && <span className="text-xs font-dm text-slate-700 hidden sm:inline">Guardado.</span>}
+          {puenteOk && <span className="text-xs font-dm text-slate-700 hidden sm:inline">Enviado a Prototipo.</span>}
           <button onClick={handleUsarEnPrototipo} disabled={enviandoPrototipo}
             title={tieneFoto ? 'Enviar mockup final a Prototipo Logo' : 'Sube una foto o elige una plantilla para enviarla a Prototipo Logo'}
-            className="hidden sm:flex items-center gap-2 bg-secondary-container/80 text-on-secondary-container rounded-full px-4 py-2.5 text-sm font-dm font-medium hover:bg-secondary-container transition-colors disabled:opacity-60 disabled:cursor-wait">
-            <Send size={15} /> {enviandoPrototipo ? 'Preparando...' : 'Prototipo Logo'}
+            className="hidden sm:flex items-center gap-2 studio-control px-4 py-2.5 text-sm font-dm font-medium hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-wait">
+            <Send size={15} /> {enviandoPrototipo ? 'Preparando…' : 'Enviar a Prototipo'}
           </button>
           <button onClick={handleDescargar}
-            title="Descargar la imagen del mockup a tu computador"
-            className="flex items-center gap-2 bg-white/50 border border-white/60 text-on-surface-variant px-3 md:px-4 py-2.5 rounded-full text-sm font-dm font-medium hover:bg-white/80 transition-colors">
+            aria-label="Descargar mockup" title="Descargar la imagen del mockup a tu computador"
+            className="flex items-center gap-2 bg-white/50 border border-white/60 text-on-surface-variant px-3 md:px-4 py-2.5 rounded-full text-sm font-dm font-medium hover:bg-slate-100 transition-colors">
             <Download size={16} /> <span className="hidden sm:inline">Descargar</span>
           </button>
           <button onClick={handleGuardar} disabled={guardando}
             className="bg-primary text-on-primary rounded-full px-4 py-2.5 text-sm font-dm font-medium hover:bg-primary-container transition-colors disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar escena'}
           </button>
-          <button onClick={handleNueva}
-            className="flex items-center gap-2 bg-white/50 border border-white/60 text-on-surface-variant px-3 md:px-5 py-2.5 rounded-full text-sm font-dm font-medium hover:bg-white/80 transition-colors">
+          <button onClick={handleNueva} aria-label="Nueva escena"
+            className="flex items-center gap-2 bg-white/50 border border-white/60 text-on-surface-variant px-3 md:px-5 py-2.5 rounded-full text-sm font-dm font-medium hover:bg-slate-100 transition-colors">
             <FilePlus2 size={16} /> <span className="hidden sm:inline">Nueva</span>
           </button>
         </div>
@@ -424,9 +424,9 @@ export default function MockupVitrina() {
 
       {(error || errorListado) && <p className="text-sm font-dm text-primary mb-3">{error || errorListado}</p>}
 
-      <div className="flex min-w-0 flex-col gap-3 md:gap-5 2xl:grid 2xl:h-[calc(100vh-12rem)] 2xl:min-h-[520px] 2xl:max-h-[760px] 2xl:grid-cols-[auto_minmax(0,1fr)_18rem]">
+      <div className="vitrina-workbench">
         {/* Toolbar vertical */}
-        <div className="glass-panel flex h-fit max-w-full flex-row gap-1 overflow-x-auto rounded-2xl p-2 2xl:flex-col 2xl:overflow-visible">
+        <nav aria-label="Herramientas de vitrina" className="glass-panel flex max-w-full gap-1 overflow-x-auto p-1.5">
           {HERRAMIENTAS.map((h) => {
             const ok = disponible(h)
             return (
@@ -434,24 +434,25 @@ export default function MockupVitrina() {
                 key={h.key}
                 disabled={!ok}
                 onClick={() => irA(h.key)}
+                aria-pressed={herramienta === h.key}
                 title={ok ? h.label : `${h.label} — completa el paso anterior`}
-                className={`flex min-w-[70px] shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-2.5 text-[11px] font-dm transition-colors 2xl:min-w-0 ${
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   herramienta === h.key
-                    ? 'bg-secondary-container/80 text-on-secondary-container font-semibold'
+                    ? 'bg-red-50 text-primary font-semibold'
                     : ok
-                    ? 'text-on-surface-variant hover:bg-white/50'
-                    : 'text-on-surface-variant/30 cursor-not-allowed'
+                    ? 'text-slate-700 hover:bg-slate-100'
+                    : 'text-slate-500 cursor-not-allowed'
                 }`}
               >
-                <h.icon size={18} strokeWidth={1.75} />
+                <h.icon size={16} strokeWidth={1.75} />
                 {h.label}
               </button>
             )
           })}
-        </div>
+        </nav>
 
         {/* Canvas */}
-        <div className="glass-panel h-[min(68vh,720px)] min-h-[460px] min-w-0 overflow-hidden rounded-2xl 2xl:h-full 2xl:min-h-0">
+        <div className="vitrina-preview min-w-0 overflow-hidden rounded-[10px] border border-slate-300">
           <SceneCanvas
             ref={canvasRef}
             fotoUrl={escena.fotoUrl} fotoW={escena.fotoW} fotoH={escena.fotoH}
@@ -465,7 +466,7 @@ export default function MockupVitrina() {
         </div>
 
         {/* Panel derecho — cambia según la herramienta activa */}
-        <div className="glass-panel flex max-h-[680px] w-full min-w-0 flex-col gap-4 overflow-y-auto rounded-2xl p-4 2xl:h-full 2xl:max-h-none 2xl:w-72">
+        <div className="vitrina-inspector glass-panel flex w-full min-w-0 flex-col gap-4 p-4">
           {herramienta === 'escena' && (
             <>
               <div>
@@ -477,7 +478,7 @@ export default function MockupVitrina() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={cargandoFoto}
-                  className="mt-2 w-full flex items-center justify-center gap-2 bg-white/50 border border-white/60 rounded-full px-4 py-2.5 text-sm font-dm text-on-surface-variant hover:bg-white/80 transition-colors disabled:opacity-50"
+                  className="mt-2 w-full flex items-center justify-center gap-2 bg-white/50 border border-white/60 rounded-full px-4 py-2.5 text-sm font-dm text-on-surface-variant hover:bg-slate-100 transition-colors disabled:opacity-50"
                 >
                   <ImagePlus size={16} />
                   {cargandoFoto ? 'Cargando…' : escena.fotoUrl ? 'Cambiar foto' : 'Subir foto'}
@@ -507,11 +508,11 @@ export default function MockupVitrina() {
                     <div className="space-y-2">
                       {plantillas.map(doc => (
                         <button key={doc.id} onClick={() => handleUsarPlantilla(doc)}
-                          className="w-full flex items-center gap-2 rounded-xl p-2 text-left hover:bg-white/50 transition-colors">
+                          className="w-full flex items-center gap-2 rounded-xl p-2 text-left hover:bg-slate-100 transition-colors">
                           <img src={doc.fotoUrl} alt={doc.nombre} className="w-12 h-12 rounded-lg object-cover shrink-0" />
                           <span className="flex-1 min-w-0 text-xs font-dm font-medium text-on-surface truncate">{doc.nombre}</span>
                           {doc.builtin && (
-                            <span className="rounded-full bg-secondary/10 px-2 py-0.5 text-[9px] font-dm font-semibold uppercase text-secondary">
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-dm font-semibold uppercase text-slate-700">
                               Birth
                             </span>
                           )}
@@ -531,7 +532,7 @@ export default function MockupVitrina() {
                   {misEscenas.map(doc => (
                     <button key={doc.id} onClick={() => handleCargar(doc)}
                       className={`w-full flex items-center gap-2 rounded-xl p-2 text-left transition-colors ${
-                        escena.id === doc.id ? 'bg-secondary-container/60' : 'hover:bg-white/50'
+                        escena.id === doc.id ? 'bg-red-50' : 'hover:bg-slate-100'
                       }`}>
                       <img src={doc.fotoUrl} alt={doc.nombre} className="w-12 h-12 rounded-lg object-cover shrink-0" />
                       <span className="flex-1 min-w-0 text-xs font-dm font-medium text-on-surface truncate">{doc.nombre}</span>
@@ -571,7 +572,7 @@ export default function MockupVitrina() {
 
           {herramienta === 'escala' && zonaActiva && (
             <div className="space-y-4">
-              <div className="rounded-xl bg-secondary-container/35 p-3 space-y-3">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-3">
                 <label className="text-xs font-dm font-semibold text-on-surface-variant uppercase tracking-wide">
                   {capaEscala ? 'Zona del vinil' : 'Zona a medir'}
                 </label>
@@ -583,7 +584,7 @@ export default function MockupVitrina() {
                     const nextCapa = escena.capas.find(c => c.zonaId === nextZonaId)
                     if (nextCapa) setCapaActivaId(nextCapa.id)
                   }}
-                  className="w-full border border-white/60 rounded-full px-4 py-2 text-sm font-dm focus:outline-none focus:border-secondary bg-white/70"
+                  className="w-full border border-white/60 rounded-full px-4 py-2 text-sm font-dm focus:outline-none focus:border-primary bg-white/70"
                 >
                   {escena.zonas.map(z => <option key={z.id} value={z.id}>{z.nombre}</option>)}
                 </select>
@@ -594,7 +595,7 @@ export default function MockupVitrina() {
                       <select
                         value={capaEscalaIdReal}
                         onChange={e => setCapaActivaId(e.target.value)}
-                        className="w-full border border-white/60 rounded-full px-4 py-2 text-sm font-dm focus:outline-none focus:border-secondary bg-white/70"
+                        className="w-full border border-white/60 rounded-full px-4 py-2 text-sm font-dm focus:outline-none focus:border-primary bg-white/70"
                       >
                         {capasZonaActiva.map((c, idx) => <option key={c.id} value={c.id}>Vinil {idx + 1}</option>)}
                       </select>
@@ -607,7 +608,7 @@ export default function MockupVitrina() {
                           <input
                             type="text" inputMode="decimal" autoComplete="off" value={medidasVinilDraft.ancho}
                             onChange={e => handleMedidaVinil('ancho', e.target.value)}
-                            className="mt-1 w-full border border-secondary/40 rounded-full px-3 py-2 text-sm font-dm focus:outline-none focus:border-secondary bg-white/80"
+                            className="mt-1 w-full border border-slate-300 rounded-full px-3 py-2 text-sm font-dm focus:outline-none focus:border-primary bg-white/80"
                           />
                         </label>
                         <label className="text-xs font-dm text-on-surface-variant">
@@ -615,7 +616,7 @@ export default function MockupVitrina() {
                           <input
                             type="text" inputMode="decimal" autoComplete="off" value={medidasVinilDraft.alto}
                             onChange={e => handleMedidaVinil('alto', e.target.value)}
-                            className="mt-1 w-full border border-secondary/40 rounded-full px-3 py-2 text-sm font-dm focus:outline-none focus:border-secondary bg-white/80"
+                            className="mt-1 w-full border border-slate-300 rounded-full px-3 py-2 text-sm font-dm focus:outline-none focus:border-primary bg-white/80"
                           />
                         </label>
                       </div>
@@ -673,7 +674,7 @@ export default function MockupVitrina() {
                         const id = handleAddCapaMaterial(zonaActiva.id, 'empavonado-sin-diseno')
                         if (id) setCapaActivaId(id)
                       }}
-                      className="w-full rounded-full bg-white/50 px-4 py-2.5 text-sm font-dm text-on-surface-variant hover:bg-white/80"
+                      className="w-full rounded-full bg-white/50 px-4 py-2.5 text-sm font-dm text-on-surface-variant hover:bg-slate-100"
                     >
                       Crear empavonado completo
                     </button>
@@ -713,7 +714,7 @@ export default function MockupVitrina() {
                       ))}
                     </select>
                     {capaActiva.acabado === 'empavonado-troquelado' && (
-                      <p className="mt-2 rounded-lg bg-secondary-container/45 p-2 text-[11px] font-dm text-on-surface-variant">
+                      <p className="mt-2 rounded-lg bg-slate-50 border border-slate-200 p-2 text-[11px] font-dm text-on-surface-variant">
                         El empavonado cubre el vidrio y el logo se recorta transparente en negativo.
                       </p>
                     )}
@@ -795,7 +796,7 @@ export default function MockupVitrina() {
                   <option value="rapida">Rápida</option>
                 </select>
               </div>
-              <button onClick={() => setZoom(1)} className="w-full rounded-full bg-white/50 px-4 py-2.5 text-sm font-dm text-on-surface-variant hover:bg-white/80">
+              <button onClick={() => setZoom(1)} className="w-full rounded-full bg-white/50 px-4 py-2.5 text-sm font-dm text-on-surface-variant hover:bg-slate-100">
                 Restablecer zoom
               </button>
             </div>

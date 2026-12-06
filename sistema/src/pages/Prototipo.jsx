@@ -1690,9 +1690,7 @@ const FACE_COLORS = [
 const RED = "#f43f5e";                 // rose: etiquetas de seccion y precio
 const BLUE = "#3b82f6";                // azul: estado activo / seleccion
 const BLACK = "#0a0a0c";               // fondo general de la app
-const PANEL = "#121316";               // paneles laterales / barras
 const CARD = "#18191d";                // tarjetas y controles internos
-const CARD2 = "#1f2027";               // inputs, hover, chips
 const LINE = "#272830";                // bordes
 const TXT = "#e6e7ea";                 // texto principal
 const DIM = "#9aa0ac";                 // texto tenue
@@ -4602,13 +4600,17 @@ export default function Prototipo() {
   };
 
   return (
-    <div style={s.appWrap}>
+    <div className="studio-editor px-3 py-4 md:px-6 md:py-5">
+      <div className="mb-3 border-b border-slate-200 pb-3 md:mb-4">
+        <h1 className="studio-editor-title">Prototipo de logo</h1>
+        <p className="mt-1 text-sm text-slate-600">Importa el logo, ajusta el montaje y revisa el resultado en 3D.</p>
+      </div>
       {attachOpen && (
         <div style={s.attachBackdrop} role="dialog" aria-modal="true" aria-label="Adjuntar prototipo a cotización">
           <div style={s.attachModal}>
             <div style={s.attachHead}>
               <div>
-                <div style={s.panelCardTitle}>Adjuntar a cotización</div>
+                <h2 style={s.panelCardTitle}>Adjuntar a cotización</h2>
                 <div style={s.panelCardSub}>La imagen actual se incluirá en el PDF.</div>
               </div>
               <button type="button" onClick={() => setAttachOpen(false)} style={s.treeOp} aria-label="Cerrar">&#10005;</button>
@@ -4622,33 +4624,32 @@ export default function Prototipo() {
               {!attachLoading && attachQuotes.length === 0 && <div style={s.treeEmpty}>No hay cotizaciones guardadas.</div>}
               {!attachLoading && attachQuotes.map((cot) => (
                 <button key={cot.id} type="button" onClick={() => adjuntarACotizacionExistente(cot)} style={s.attachQuote}>
-                  <span style={{ color: TXT, fontWeight: 700 }}>#{cot.numero || "sin número"}</span>
-                  <span style={{ color: DIM }}>{cot.clienteNombre || cot.descripcion || "Cotización"}</span>
+                  <span style={{ color: UI.text, fontWeight: 700 }}>#{cot.numero || "sin número"}</span>
+                  <span style={{ color: UI.dim }}>{cot.clienteNombre || cot.descripcion || "Cotización"}</span>
                 </button>
               ))}
             </div>
           </div>
         </div>
       )}
-      <div style={s.app}>
+      <div className="studio-editor-prototype" style={s.app}>
         {/* ===== BARRA SUPERIOR ===== */}
         <header style={s.top}>
           <div style={s.topLeft}>
             <div style={s.projChip}>
-              <span style={s.dotLive} title="Proyecto activo" />
               <span style={s.projName}>Prototipo de letrero</span>
               <span style={s.projSep}>/</span>
               <span style={s.projFile}><Icon name="product" size={12} />{fileName ? fileName.slice(0, 16) : "sin-logo"}</span>
               <span style={s.projScale}>1:10</span>
             </div>
-            <label style={s.uploadBtn}
+            <label className="studio-editor-upload" style={s.uploadBtn}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }}>
-              <input type="file" multiple accept="image/*,.svg" style={{ display: "none" }}
+              <input type="file" multiple accept="image/*,.svg" className="sr-only" aria-label="Subir logo"
                 onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} />
               <Icon name="upload" size={14} />
               <span style={{ fontWeight: 600 }}>Subir Logo</span>
-              <span style={s.badge}>AI/SVG</span>
+              <span style={s.badge}>SVG / imagen</span>
             </label>
             <button onClick={loadSample} style={s.ghostBtn}>Ejemplo</button>
           </div>
@@ -4679,11 +4680,11 @@ export default function Prototipo() {
               <div style={s.zSep} />
               <button onClick={resetView} style={s.zoomBtn} title="Encuadrar"><Icon name="reset" size={13} /></button>
             </div>
-            <button onClick={abrirAdjuntarCotizacion} disabled={!fileName}
+            <button onClick={abrirAdjuntarCotizacion} disabled={!fileName} aria-label={sent ? "Adjuntado" : "Adjuntar a cotización"}
               style={{ ...s.secondaryBtn, ...(sent ? s.secondaryBtnOk : {}), ...(!fileName ? s.btnOff : {}) }}>
               <Icon name="send" size={14} /> {!narrow && (sent ? "Adjuntado" : "Adjuntar a cotización")}
             </button>
-            <button onClick={download} disabled={!fileName}
+            <button onClick={download} disabled={!fileName} aria-label="Descargar"
               style={{ ...s.primaryBtn, ...(!fileName ? s.btnOff : {}) }}>
               <Icon name="download" size={14} /> {!narrow && "Descargar"}
             </button>
@@ -4695,7 +4696,7 @@ export default function Prototipo() {
           {/* --- PANEL IZQUIERDO: escenario y capas --- */}
           <aside style={{ ...s.leftPanel, ...(narrow ? s.sidePanelNarrow : {}) }}>
             <div style={s.panelHead}>
-              <span style={s.panelHeadTxt}>Escenario &amp; Superficie</span>
+              <span style={s.panelHeadTxt}>Escenario y superficie</span>
               <span style={s.badgeBlue}>VISTA 3D</span>
             </div>
             <div style={s.panelScroll}>
@@ -4712,7 +4713,7 @@ export default function Prototipo() {
 
               <div style={s.treeCard}>
                 <div style={s.treeHeadRow}>
-                  <span style={s.treeHead}>Árbol de Capas 3D</span>
+                  <span style={s.treeHead}>Capas del diseño</span>
                   {placedLogos.length > 0 && <span style={s.treeCount}>{placedLogos.length}</span>}
                 </div>
 
@@ -4764,7 +4765,7 @@ export default function Prototipo() {
                 )}
 
                 {(placedLogos.length > 0 || fileName) && (
-                  <div style={s.treeHint}>Click sobre un logo = moverlo · Click fuera = girar · Tecla <b style={{ color: TXT }}>H</b> + arrastrar = desplazar la escena</div>
+                  <div style={s.treeHint}>Click sobre un logo = moverlo · Click fuera = girar · Tecla <b style={{ color: UI.text }}>H</b> + arrastrar = desplazar la escena</div>
                 )}
                 {placedLogos.length > 1 && (
                   <button type="button" onClick={clearLogoScene} style={{ ...s.flatBtn, marginTop: 7, color: "#fda4af" }}>
@@ -4787,12 +4788,12 @@ export default function Prototipo() {
               )}
             </div>
             <div style={s.panelFoot}>
-              <span>Birth Studio SpA</span><span style={{ color: TXT }}>Talca, Chile</span>
+              <span>Birth Studio SpA</span><span style={{ color: UI.text }}>Talca, Chile</span>
             </div>
           </aside>
 
           {/* --- CENTRO: VISOR 3D --- */}
-          <main style={s.center}>
+          <section aria-label="Vista 3D" style={s.center}>
             {!narrow && (
               <div style={s.rulerH}>
                 {["-1.50m", "-1.00m", "-0.50m", "0.00m", "+0.50m", "+1.00m", "+1.50m"].map((m, i) => (
@@ -4846,21 +4847,21 @@ export default function Prototipo() {
                   <div style={s.stat}><b style={s.statVal}>{info.faceArea.toFixed(2)}</b><span style={s.statKey}>M² de cara</span></div>
                   <div style={s.stat}><b style={s.statVal}>{info.perim.toFixed(1)}</b><span style={s.statKey}>{info.product === "letters" ? "m de canto" : "m de perfil"}</span></div>
                   <div style={s.stat}><b style={s.statVal}>{info.count}</b><span style={s.statKey}>{info.product === "letters" ? "piezas" : "placa"}</span></div>
-                  <div style={{ ...s.stat, background: "rgba(59,130,246,0.07)" }}><b style={{ ...s.statVal, color: BLUE }}>{depthCm} / {standoffCm} cm</b><span style={s.statKey}>Canto / Sep. muro</span></div>
+                  <div style={{ ...s.stat, background: "var(--studio-editor-bg)" }}><b style={{ ...s.statVal, color: UI.red }}>{depthCm} / {standoffCm} cm</b><span style={s.statKey}>Canto / Sep. muro</span></div>
                 </>
               ) : (
                 <div style={{ ...s.stat, flex: 1, alignItems: "flex-start" }}><span style={s.statKey}>Sube un logo para ver medidas y piezas</span></div>
               )}
-              <button onClick={download} disabled={!fileName} style={{ ...s.fichaBtn, ...(!fileName ? s.btnOff : {}) }} title="Exportar ficha técnica / imagen">
-                <Icon name="download" size={14} /> Ficha PDF/DXF
+              <button onClick={download} disabled={!fileName} style={{ ...s.fichaBtn, ...(!fileName ? s.btnOff : {}) }} title="Exportar imagen PNG">
+                <Icon name="download" size={14} /> Exportar PNG
               </button>
             </footer>
             {narrow && (
-              <div style={{ textAlign: "center", fontSize: 11, color: DIM, padding: "7px 10px", lineHeight: 1.35 }}>
+              <div style={{ textAlign: "center", fontSize: 11, color: UI.dim, padding: "7px 10px", lineHeight: 1.35, background: UI.panel }}>
                 Un dedo: girar o mover · Dos dedos: acercar · Reset para encuadrar
               </div>
             )}
-          </main>
+          </section>
 
           {/* --- PANEL DERECHO: inspector --- */}
           <aside style={{ ...s.rightPanel, ...(narrow ? s.sidePanelNarrow : {}) }}>
@@ -4876,7 +4877,7 @@ export default function Prototipo() {
                   <div style={s.logoActivoTop}>
                     <span style={s.logoActivoLeft}>
                       <span style={s.dotLive} />
-                      <b style={{ color: TXT, fontSize: 12 }}>Logo activo:</b>
+                      <b style={{ color: UI.text, fontSize: 12 }}>Logo activo:</b>
                       <span style={s.logoActivoName}>{fileName || (sourceType === "texto" ? "texto" : "sin-logo")}</span>
                     </span>
                     <span style={s.badgeBlue}>{sourceType === "texto" ? "TEXTO" : "VECTOR 3D"}</span>
@@ -4911,90 +4912,96 @@ export default function Prototipo() {
   );
 }
 
+// Paleta de los controles. No se usa en Three.js ni en la salida exportada.
+const UI = {
+  bg: "var(--studio-editor-bg)", panel: "var(--studio-editor-surface)",
+  line: "var(--studio-editor-line)", text: "var(--studio-editor-text)",
+  dim: "var(--studio-editor-muted)", red: "var(--studio-editor-accent)",
+  tint: "var(--studio-editor-tint)", redLine: "#e7bfc2",
+};
+
 const s = {
-  appWrap: { padding: 0 },
   app: {
-    display: "flex", flexDirection: "column", background: BLACK, borderRadius: 10,
+    display: "flex", flexDirection: "column", background: UI.bg, borderRadius: 10,
     overflow: "hidden", fontFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
-    color: TXT, border: `1px solid ${LINE}`, height: "min(86vh, 860px)",
+    color: UI.text, border: `1px solid ${UI.line}`, height: "min(86vh, 860px)",
   },
 
   /* ================= BARRA SUPERIOR ================= */
   top: {
     display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
-    padding: "8px 12px", borderBottom: `1px solid ${LINE}`, background: PANEL, flexWrap: "wrap", flexShrink: 0,
+    padding: "10px 12px", borderBottom: `1px solid ${UI.line}`, background: UI.panel, flexWrap: "wrap", flexShrink: 0,
   },
   topLeft: { display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" },
-  projChip: { display: "flex", alignItems: "center", gap: 7, background: CARD, border: `1px solid ${LINE}`, borderRadius: 9, padding: "5px 9px" },
-  dotLive: { width: 7, height: 7, borderRadius: "50%", background: "#10b981", flexShrink: 0, boxShadow: "0 0 6px rgba(16,185,129,0.8)" },
-  projName: { fontSize: 12, fontWeight: 600, color: TXT, whiteSpace: "nowrap" },
+  projChip: { display: "flex", alignItems: "center", gap: 7, background: UI.panel, border: `1px solid ${UI.line}`, borderRadius: 9, padding: "5px 9px" },
+  projName: { fontSize: 12, fontWeight: 600, color: UI.text, whiteSpace: "nowrap" },
   projSep: { color: "#4b4d57", fontSize: 11 },
   projFile: {
-    display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, color: DIM, background: CARD2,
-    border: `1px solid ${LINE}`, borderRadius: 6, padding: "2px 7px", fontFamily: "'JetBrains Mono', ui-monospace, monospace",
+    display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, color: UI.dim, background: UI.bg,
+    border: `1px solid ${UI.line}`, borderRadius: 6, padding: "2px 7px", fontFamily: "'JetBrains Mono', ui-monospace, monospace",
     maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
   },
-  projScale: { fontSize: 10, color: DIM, background: BLACK, border: `1px solid ${LINE}`, borderRadius: 5, padding: "2px 5px", fontFamily: "'JetBrains Mono', monospace" },
+  projScale: { fontSize: 10, color: UI.dim, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 5, padding: "2px 5px", fontFamily: "'JetBrains Mono', monospace" },
   uploadBtn: {
-    display: "flex", alignItems: "center", gap: 6, background: "rgba(59,130,246,0.16)",
-    border: "1px solid rgba(59,130,246,0.42)", color: "#93c5fd", borderRadius: 9, padding: "6px 10px", cursor: "pointer", fontSize: 12,
+    display: "flex", alignItems: "center", gap: 6, background: UI.tint,
+    border: `1px solid ${UI.redLine}`, color: UI.red, borderRadius: 9, padding: "6px 10px", cursor: "pointer", fontSize: 12,
   },
-  badge: { fontSize: 8.5, fontFamily: "'JetBrains Mono', monospace", background: "rgba(59,130,246,0.22)", color: "#bfdbfe", padding: "1px 4px", borderRadius: 4 },
-  ghostBtn: { background: CARD, border: `1px solid ${LINE}`, color: DIM, borderRadius: 9, padding: "6px 10px", fontSize: 11, cursor: "pointer" },
-  toolsNav: { display: "flex", alignItems: "center", gap: 3, background: CARD, border: `1px solid ${LINE}`, borderRadius: 9, padding: 3 },
-  toolBtn: { display: "flex", alignItems: "center", gap: 6, background: "transparent", border: "none", color: DIM, borderRadius: 6, padding: "6px 9px", fontSize: 12, cursor: "pointer" },
-  toolBtnOn: { background: BLUE, color: "#fff" },
-  toolIcon: { display: "flex", background: "transparent", border: "none", color: DIM, borderRadius: 6, padding: "6px 7px", cursor: "pointer" },
-  toolSep: { width: 1, height: 16, background: LINE, margin: "0 3px" },
-  kbd: { fontSize: 8.5, fontFamily: "'JetBrains Mono', monospace", background: BLACK, color: DIM, padding: "1px 4px", borderRadius: 4 },
-  kbdOn: { fontSize: 8.5, fontFamily: "'JetBrains Mono', monospace", background: "rgba(0,0,0,0.3)", color: "#dbeafe", padding: "1px 4px", borderRadius: 4 },
+  badge: { fontSize: 10, fontFamily: "'JetBrains Mono', monospace", background: UI.tint, color: UI.red, padding: "1px 4px", borderRadius: 4 },
+  ghostBtn: { background: UI.panel, border: `1px solid ${UI.line}`, color: UI.dim, borderRadius: 9, padding: "6px 10px", fontSize: 11, cursor: "pointer" },
+  toolsNav: { display: "flex", alignItems: "center", gap: 3, background: UI.panel, border: `1px solid ${UI.line}`, borderRadius: 9, padding: 3 },
+  toolBtn: { display: "flex", alignItems: "center", gap: 6, background: "transparent", border: "none", color: UI.dim, borderRadius: 6, padding: "6px 9px", fontSize: 12, cursor: "pointer" },
+  toolBtnOn: { background: UI.red, color: "#fff" },
+  toolIcon: { display: "flex", background: "transparent", border: "none", color: UI.dim, borderRadius: 6, padding: "6px 7px", cursor: "pointer" },
+  toolSep: { width: 1, height: 16, background: UI.line, margin: "0 3px" },
+  kbd: { fontSize: 10, fontFamily: "'JetBrains Mono', monospace", background: UI.bg, color: UI.dim, padding: "1px 4px", borderRadius: 4 },
+  kbdOn: { fontSize: 10, fontFamily: "'JetBrains Mono', monospace", background: "rgba(0,0,0,0.18)", color: "#fff", padding: "1px 4px", borderRadius: 4 },
   topRight: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  ambience: { display: "flex", alignItems: "center", gap: 2, background: CARD, border: `1px solid ${LINE}`, borderRadius: 9, padding: 3 },
-  ambBtn: { display: "flex", background: "transparent", border: "1px solid transparent", color: DIM, borderRadius: 6, padding: 6, cursor: "pointer" },
-  ambBtnDay: { color: "#fbbf24", background: "rgba(251,191,36,0.12)", borderColor: "rgba(251,191,36,0.35)" },
-  ambBtnNight: { color: "#93c5fd", background: "rgba(59,130,246,0.14)", borderColor: "rgba(59,130,246,0.4)" },
-  zoomBox: { display: "flex", alignItems: "center", gap: 4, background: CARD, border: `1px solid ${LINE}`, borderRadius: 9, padding: "3px 6px", fontFamily: "'JetBrains Mono', monospace" },
-  zoomBtn: { background: "transparent", border: "none", color: DIM, cursor: "pointer", fontSize: 14, padding: "0 3px", display: "flex", alignItems: "center" },
-  zoomVal: { fontSize: 11, color: TXT, minWidth: 40, textAlign: "center", fontVariantNumeric: "tabular-nums" },
-  zSep: { width: 1, height: 14, background: LINE, margin: "0 1px" },
-  secondaryBtn: { display: "flex", alignItems: "center", gap: 6, background: CARD, border: `1px solid ${LINE}`, color: TXT, borderRadius: 9, padding: "7px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" },
-  secondaryBtnOk: { background: "rgba(16,185,129,0.14)", borderColor: "rgba(16,185,129,0.4)", color: "#34d399" },
-  primaryBtn: { display: "flex", alignItems: "center", gap: 6, background: BLUE, border: "none", color: "#fff", borderRadius: 9, padding: "7px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
+  ambience: { display: "flex", alignItems: "center", gap: 2, background: UI.panel, border: `1px solid ${UI.line}`, borderRadius: 9, padding: 3 },
+  ambBtn: { display: "flex", background: "transparent", border: "1px solid transparent", color: UI.dim, borderRadius: 6, padding: 6, cursor: "pointer" },
+  ambBtnDay: { color: "#8a4b0b", background: "#fff7e7", borderColor: "#eed3a4" },
+  ambBtnNight: { color: UI.red, background: UI.tint, borderColor: UI.redLine },
+  zoomBox: { display: "flex", alignItems: "center", gap: 4, background: UI.panel, border: `1px solid ${UI.line}`, borderRadius: 9, padding: "3px 6px", fontFamily: "'JetBrains Mono', monospace" },
+  zoomBtn: { background: "transparent", border: "none", color: UI.dim, cursor: "pointer", fontSize: 14, padding: "0 3px", display: "flex", alignItems: "center" },
+  zoomVal: { fontSize: 11, color: UI.text, minWidth: 40, textAlign: "center", fontVariantNumeric: "tabular-nums" },
+  zSep: { width: 1, height: 14, background: UI.line, margin: "0 1px" },
+  secondaryBtn: { display: "flex", alignItems: "center", gap: 6, background: UI.panel, border: `1px solid ${UI.line}`, color: UI.text, borderRadius: 9, padding: "7px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" },
+  secondaryBtnOk: { background: "rgba(16,185,129,0.14)", borderColor: "rgba(16,185,129,0.4)", color: "#136447" },
+  primaryBtn: { display: "flex", alignItems: "center", gap: 6, background: UI.red, border: "none", color: "#fff", borderRadius: 9, padding: "7px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
   btnOff: { opacity: 0.4, cursor: "not-allowed" },
 
   /* ================= ESPACIO DE TRABAJO ================= */
-  workspace: { flex: "1 1 auto", display: "flex", alignItems: "stretch", minHeight: 0, background: BLACK },
+  workspace: { flex: "1 1 auto", display: "flex", alignItems: "stretch", minHeight: 0, background: UI.bg },
   workspaceNarrow: { flexDirection: "column" },
-  sidePanelNarrow: { width: "100%", maxHeight: 300, borderRight: "none", borderLeft: "none", borderBottom: `1px solid ${LINE}` },
-  leftPanel: { width: 270, flexShrink: 0, background: PANEL, borderRight: `1px solid ${LINE}`, display: "flex", flexDirection: "column", minHeight: 0 },
-  rightPanel: { width: 300, flexShrink: 0, background: PANEL, borderLeft: `1px solid ${LINE}`, display: "flex", flexDirection: "column", minHeight: 0 },
-  panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 12px", borderBottom: `1px solid ${LINE}` },
-  panelHeadTxt: { fontSize: 11, fontWeight: 700, color: DIM, textTransform: "uppercase", letterSpacing: "0.08em" },
-  badgeBlue: { fontSize: 9, color: "#93c5fd", background: "rgba(59,130,246,0.1)", border: "1px solid rgba(59,130,246,0.24)", borderRadius: 5, padding: "2px 6px", fontFamily: "'JetBrains Mono', monospace" },
+  sidePanelNarrow: { width: "100%", maxHeight: 300, borderRight: "none", borderLeft: "none", borderBottom: `1px solid ${UI.line}` },
+  leftPanel: { width: 270, flexShrink: 0, background: UI.panel, borderRight: `1px solid ${UI.line}`, display: "flex", flexDirection: "column", minHeight: 0 },
+  rightPanel: { width: 300, flexShrink: 0, background: UI.panel, borderLeft: `1px solid ${UI.line}`, display: "flex", flexDirection: "column", minHeight: 0 },
+  panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 12px", borderBottom: `1px solid ${UI.line}` },
+  panelHeadTxt: { fontSize: 11, fontWeight: 700, color: UI.dim, textTransform: "uppercase", letterSpacing: "0.08em" },
+  badgeBlue: { fontSize: 10, color: UI.red, background: UI.tint, border: `1px solid ${UI.redLine}`, borderRadius: 5, padding: "2px 6px", fontFamily: "'JetBrains Mono', monospace" },
   panelScroll: { flex: "1 1 auto", overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 14, minHeight: 0 },
-  panelFoot: { display: "flex", justifyContent: "space-between", padding: "10px 12px", borderTop: `1px solid ${LINE}`, fontSize: 11, color: DIM, flexShrink: 0 },
-  panelCard: { border: `1px solid ${LINE}`, borderRadius: 12, background: CARD, overflow: "hidden", flexShrink: 0 },
-  panelCardHead: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: "rgba(0,0,0,0.28)", borderBottom: `1px solid ${LINE}` },
-  panelCardIcon: { display: "flex", padding: 6, borderRadius: 8, background: "rgba(59,130,246,0.14)", color: "#93c5fd", border: "1px solid rgba(59,130,246,0.28)" },
-  panelCardTitle: { fontSize: 12, fontWeight: 700, color: TXT },
-  panelCardSub: { fontSize: 10, color: DIM },
+  panelFoot: { display: "flex", justifyContent: "space-between", padding: "10px 12px", borderTop: `1px solid ${UI.line}`, fontSize: 11, color: UI.dim, flexShrink: 0 },
+  panelCard: { border: `1px solid ${UI.line}`, borderRadius: 12, background: UI.panel, overflow: "hidden", flexShrink: 0 },
+  panelCardHead: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", background: UI.bg, borderBottom: `1px solid ${UI.line}` },
+  panelCardIcon: { display: "flex", padding: 6, borderRadius: 8, background: UI.tint, color: UI.red, border: `1px solid ${UI.line}` },
+  panelCardTitle: { fontSize: 12, fontWeight: 700, color: UI.text },
+  panelCardSub: { fontSize: 10, color: UI.dim },
   panelCardBody: { padding: "10px 12px" },
-  treeCard: { border: `1px solid ${LINE}`, borderRadius: 12, background: "rgba(255,255,255,0.02)", padding: 10, display: "flex", flexDirection: "column", gap: 3, flexShrink: 0 },
+  treeCard: { border: `1px solid ${UI.line}`, borderRadius: 12, background: UI.panel, padding: 10, display: "flex", flexDirection: "column", gap: 3, flexShrink: 0 },
   treeHeadRow: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 2px 4px" },
-  treeHead: { fontSize: 10, fontWeight: 700, color: DIM, textTransform: "uppercase", letterSpacing: "0.08em" },
-  treeCount: { fontSize: 9.5, color: DIM, fontFamily: "'JetBrains Mono', monospace", background: CARD2, borderRadius: 5, padding: "1px 6px" },
-  treeRow: { display: "flex", alignItems: "center", gap: 8, padding: "5px 7px", borderRadius: 7, color: TXT, background: "transparent", border: "1px solid transparent", textAlign: "left", width: "100%", fontSize: 12 },
-  treeRowOn: { background: "rgba(59,130,246,0.12)", borderColor: "rgba(59,130,246,0.32)" },
+  treeHead: { fontSize: 10, fontWeight: 700, color: UI.dim, textTransform: "uppercase", letterSpacing: "0.08em" },
+  treeCount: { fontSize: 11, color: UI.dim, fontFamily: "'JetBrains Mono', monospace", background: UI.bg, borderRadius: 5, padding: "1px 6px" },
+  treeRow: { display: "flex", alignItems: "center", gap: 8, padding: "5px 7px", borderRadius: 7, color: UI.text, background: "transparent", border: "1px solid transparent", textAlign: "left", width: "100%", fontSize: 12 },
+  treeRowOn: { background: UI.tint, borderColor: UI.redLine },
   treePick: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, background: "transparent", border: "none", color: "inherit", padding: 0, cursor: "pointer", textAlign: "left" },
   treeOps: { display: "flex", alignItems: "center", gap: 1, flexShrink: 0 },
-  treeOp: { display: "flex", background: "transparent", border: "none", color: DIM, borderRadius: 5, padding: 3, cursor: "pointer" },
+  treeOp: { display: "flex", background: "transparent", border: "none", color: UI.dim, borderRadius: 5, padding: 3, cursor: "pointer" },
   treeOpOff: { opacity: 0.25, cursor: "not-allowed" },
-  treeSub: { fontSize: 9, color: DIM, textTransform: "uppercase", letterSpacing: "0.06em", padding: "8px 2px 2px", borderTop: `1px solid ${LINE}`, marginTop: 4 },
-  treeAdd: { background: "rgba(59,130,246,0.14)", border: "1px solid rgba(59,130,246,0.34)", color: "#93c5fd", borderRadius: 6, padding: "3px 9px", fontSize: 10, fontWeight: 700, cursor: "pointer", flexShrink: 0 },
-  treeHint: { fontSize: 9.5, color: DIM, lineHeight: 1.45, padding: "8px 2px 0", borderTop: `1px solid ${LINE}`, marginTop: 6 },
+  treeSub: { fontSize: 10, color: UI.dim, textTransform: "uppercase", letterSpacing: "0.06em", padding: "8px 2px 2px", borderTop: `1px solid ${UI.line}`, marginTop: 4 },
+  treeAdd: { background: UI.tint, border: `1px solid ${UI.redLine}`, color: UI.red, borderRadius: 6, padding: "3px 9px", fontSize: 10, fontWeight: 700, cursor: "pointer", flexShrink: 0 },
+  treeHint: { fontSize: 11, color: UI.dim, lineHeight: 1.45, padding: "8px 2px 0", borderTop: `1px solid ${UI.line}`, marginTop: 6 },
   treeName: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  treeTag: { fontSize: 9.5, color: DIM, fontFamily: "'JetBrains Mono', monospace" },
-  treeEmpty: { fontSize: 11, color: DIM, padding: "4px 2px" },
+  treeTag: { fontSize: 11, color: UI.dim, fontFamily: "'JetBrains Mono', monospace" },
+  treeEmpty: { fontSize: 11, color: UI.dim, padding: "4px 2px" },
 
   /* ================= CENTRO / VISOR ================= */
   center: { flex: "1 1 auto", display: "flex", flexDirection: "column", minWidth: 0, background: "#09090b" },
@@ -5019,80 +5026,80 @@ const s = {
   cotasBox: { position: "absolute", display: "none", border: "1px dashed rgba(96,165,250,0.95)", borderRadius: 4, boxShadow: "0 0 0 1px rgba(9,9,11,0.35)" },
   cotasLabelW: { position: "absolute", display: "none", transform: "translate(-50%,-135%)", background: BLUE, color: "#fff", fontSize: 10.5, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, padding: "2px 7px", borderRadius: 6, whiteSpace: "nowrap", boxShadow: "0 4px 10px rgba(0,0,0,0.45)" },
   cotasLabelH: { position: "absolute", display: "none", transform: "translate(-115%,-50%)", background: BLUE, color: "#fff", fontSize: 10.5, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, padding: "2px 7px", borderRadius: 6, whiteSpace: "nowrap", boxShadow: "0 4px 10px rgba(0,0,0,0.45)" },
-  statsBar: { minHeight: 52, background: PANEL, borderTop: `1px solid ${LINE}`, display: "flex", alignItems: "stretch", flexShrink: 0, flexWrap: "wrap" },
-  stat: { flex: 1, minWidth: 90, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, borderRight: `1px solid ${LINE}`, padding: "6px 8px" },
-  statVal: { fontSize: 13, fontWeight: 700, color: TXT, fontFamily: "'JetBrains Mono', monospace", whiteSpace: "nowrap" },
-  statKey: { fontSize: 9, color: DIM, textTransform: "uppercase", letterSpacing: "0.03em" },
-  fichaBtn: { display: "flex", alignItems: "center", gap: 6, background: CARD, border: `1px solid ${LINE}`, color: TXT, borderRadius: 8, padding: "8px 12px", fontSize: 11.5, fontWeight: 600, cursor: "pointer", margin: "auto 12px" },
+  statsBar: { minHeight: 52, background: UI.panel, borderTop: `1px solid ${UI.line}`, display: "flex", alignItems: "stretch", flexShrink: 0, flexWrap: "wrap" },
+  stat: { flex: 1, minWidth: 90, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, borderRight: `1px solid ${UI.line}`, padding: "6px 8px" },
+  statVal: { fontSize: 13, fontWeight: 700, color: UI.text, fontFamily: "'JetBrains Mono', monospace", whiteSpace: "nowrap" },
+  statKey: { fontSize: 10, color: UI.dim, textTransform: "uppercase", letterSpacing: "0.03em" },
+  fichaBtn: { display: "flex", alignItems: "center", gap: 6, background: UI.panel, border: `1px solid ${UI.line}`, color: UI.text, borderRadius: 8, padding: "8px 12px", fontSize: 11.5, fontWeight: 600, cursor: "pointer", margin: "auto 12px" },
 
   /* ================= PANEL DERECHO: tabs + precio ================= */
-  tabs: { display: "flex", alignItems: "center", gap: 2, background: "rgba(0,0,0,0.28)", borderBottom: `1px solid ${LINE}`, padding: 4, flexShrink: 0 },
-  tab: { flex: 1, background: "transparent", border: "none", color: DIM, borderRadius: 6, padding: "7px 4px", fontSize: 11, fontWeight: 600, cursor: "pointer" },
-  tabOn: { color: "#60a5fa", background: "rgba(59,130,246,0.1)", borderBottom: `2px solid ${BLUE}` },
-  logoActivo: { border: "1px dashed rgba(59,130,246,0.42)", borderRadius: 10, background: "rgba(59,130,246,0.05)", padding: "9px 10px", display: "flex", flexDirection: "column", gap: 7, flexShrink: 0 },
+  tabs: { display: "flex", alignItems: "center", gap: 2, background: UI.bg, borderBottom: `1px solid ${UI.line}`, padding: 4, flexShrink: 0 },
+  tab: { flex: 1, background: "transparent", border: "none", color: UI.dim, borderRadius: 6, padding: "7px 4px", fontSize: 11, fontWeight: 600, cursor: "pointer" },
+  tabOn: { color: UI.red, background: UI.tint, borderBottom: `2px solid ${UI.red}` },
+  logoActivo: { border: `1px dashed ${UI.line}`, borderRadius: 10, background: UI.tint, padding: "9px 10px", display: "flex", flexDirection: "column", gap: 7, flexShrink: 0 },
   logoActivoTop: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 },
   logoActivoLeft: { display: "flex", alignItems: "center", gap: 6, minWidth: 0 },
-  logoActivoName: { fontSize: 11, color: "#93c5fd", fontFamily: "'JetBrains Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  logoActivoName: { fontSize: 11, color: UI.red, fontFamily: "'JetBrains Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   logoActivoRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  logoActivoHint: { fontSize: 9.5, color: DIM, lineHeight: 1.35, flex: 1 },
-  logoActivoBtn: { display: "flex", alignItems: "center", gap: 5, background: BLUE, color: "#fff", border: "none", borderRadius: 7, padding: "6px 9px", fontSize: 10.5, fontWeight: 700, cursor: "pointer", flexShrink: 0 },
-  inspCard: { border: `1px solid ${LINE}`, borderRadius: 12, background: CARD, padding: "11px 12px", flexShrink: 0 },
-  priceFoot: { padding: 14, borderTop: `1px solid ${LINE}`, background: "rgba(0,0,0,0.3)", display: "flex", flexDirection: "column", gap: 8, flexShrink: 0 },
-  priceRow: { display: "flex", justifyContent: "space-between", fontSize: 11.5, color: DIM },
-  priceMono: { color: TXT, fontFamily: "'JetBrains Mono', monospace" },
-  priceDivider: { height: 1, background: LINE },
-  cotizarBtn: { display: "flex", alignItems: "center", justifyContent: "center", gap: 7, background: BLUE, border: "none", color: "#fff", borderRadius: 9, padding: "10px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" },
-  priceHint: { fontSize: 10, color: DIM, lineHeight: 1.4 },
+  logoActivoHint: { fontSize: 11, color: UI.dim, lineHeight: 1.35, flex: 1 },
+  logoActivoBtn: { display: "flex", alignItems: "center", gap: 5, background: UI.red, color: "#fff", border: "none", borderRadius: 7, padding: "6px 9px", fontSize: 10.5, fontWeight: 700, cursor: "pointer", flexShrink: 0 },
+  inspCard: { border: `1px solid ${UI.line}`, borderRadius: 12, background: UI.panel, padding: "11px 12px", flexShrink: 0 },
+  priceFoot: { padding: 14, borderTop: `1px solid ${UI.line}`, background: UI.bg, display: "flex", flexDirection: "column", gap: 8, flexShrink: 0 },
+  priceRow: { display: "flex", justifyContent: "space-between", fontSize: 11.5, color: UI.dim },
+  priceMono: { color: UI.text, fontFamily: "'JetBrains Mono', monospace" },
+  priceDivider: { height: 1, background: UI.line },
+  cotizarBtn: { display: "flex", alignItems: "center", justifyContent: "center", gap: 7, background: UI.red, border: "none", color: "#fff", borderRadius: 9, padding: "10px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" },
+  priceHint: { fontSize: 10, color: UI.dim, lineHeight: 1.4 },
   attachBackdrop: { position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.68)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 },
-  attachModal: { width: "min(440px, 100%)", maxHeight: "min(620px, 88vh)", overflow: "hidden", display: "flex", flexDirection: "column", gap: 10, background: PANEL, border: `1px solid ${LINE}`, borderRadius: 14, padding: 14, boxShadow: "0 24px 80px rgba(0,0,0,.55)" },
+  attachModal: { width: "min(440px, 100%)", maxHeight: "min(620px, 88vh)", overflow: "hidden", display: "flex", flexDirection: "column", gap: 10, background: UI.panel, border: `1px solid ${UI.line}`, borderRadius: 14, padding: 14, boxShadow: "0 24px 80px rgba(0,0,0,.55)" },
   attachHead: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, paddingBottom: 4 },
-  attachPrimary: { background: BLUE, color: "#fff", border: "none", borderRadius: 9, padding: "11px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
+  attachPrimary: { background: UI.red, color: "#fff", border: "none", borderRadius: 9, padding: "11px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
   attachList: { display: "flex", flexDirection: "column", gap: 5, overflowY: "auto", minHeight: 50, maxHeight: 360 },
-  attachQuote: { display: "flex", justifyContent: "space-between", gap: 12, background: CARD2, border: `1px solid ${LINE}`, borderRadius: 8, padding: "9px 10px", fontSize: 11, cursor: "pointer", textAlign: "left" },
+  attachQuote: { display: "flex", justifyContent: "space-between", gap: 12, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "9px 10px", fontSize: 11, cursor: "pointer", textAlign: "left" },
 
-  /* ================= CONTROLES (reusados, oscurecidos) ================= */
-  flatBtn: { background: CARD2, border: `1px solid ${LINE}`, color: TXT, borderRadius: 8, padding: "7px 10px", fontSize: 10, cursor: "pointer" },
+  /* ================= CONTROLES DEL EDITOR ================= */
+  flatBtn: { background: UI.bg, border: `1px solid ${UI.line}`, color: UI.text, borderRadius: 8, padding: "7px 10px", fontSize: 10, cursor: "pointer" },
   labelBtn: { display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
   actionGrid: { display: "grid", gridTemplateColumns: "1fr", gap: 6, marginTop: 8 },
-  zBtn: { background: "transparent", border: "none", color: DIM, borderRadius: 7, padding: 4, cursor: "pointer", display: "flex" },
-  zBtnOn: { background: "rgba(59,130,246,0.14)", color: "#60a5fa" },
-  pTitle: { fontSize: 11, fontWeight: 800, color: TXT, marginBottom: 8 },
-  pLabel: { fontSize: 8.5, letterSpacing: "0.06em", textTransform: "uppercase", color: RED, fontWeight: 700, marginTop: 12, marginBottom: 5 },
-  pHint: { fontSize: 9.5, color: DIM, lineHeight: 1.45, marginTop: 8 },
-  note: { marginTop: 7, fontSize: 9.5, color: DIM, lineHeight: 1.45, background: CARD2, border: `1px solid ${LINE}`, borderRadius: 8, padding: "7px 8px" },
+  zBtn: { background: "transparent", border: "none", color: UI.dim, borderRadius: 7, padding: 4, cursor: "pointer", display: "flex" },
+  zBtnOn: { background: UI.tint, color: UI.red },
+  pTitle: { fontSize: 11, fontWeight: 800, color: UI.text, marginBottom: 8 },
+  pLabel: { fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase", color: UI.dim, fontWeight: 700, marginTop: 12, marginBottom: 5 },
+  pHint: { fontSize: 11, color: UI.dim, lineHeight: 1.45, marginTop: 8 },
+  note: { marginTop: 7, fontSize: 11, color: UI.dim, lineHeight: 1.45, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "7px 8px" },
   logoList: { display: "grid", gridTemplateColumns: "1fr", gap: 5, maxHeight: 152, overflowY: "auto", paddingRight: 2 },
-  logoItem: { display: "grid", gridTemplateColumns: "1fr 58px", alignItems: "center", gap: 6, width: "100%", border: `1px solid ${LINE}`, borderRadius: 8, background: CARD2, color: TXT, padding: "5px", textAlign: "left" },
-  logoItemOn: { borderColor: BLUE, background: "rgba(59,130,246,0.14)", color: "#93c5fd" },
+  logoItem: { display: "grid", gridTemplateColumns: "1fr 58px", alignItems: "center", gap: 6, width: "100%", border: `1px solid ${UI.line}`, borderRadius: 8, background: UI.bg, color: UI.text, padding: "5px", textAlign: "left" },
+  logoItemOn: { borderColor: UI.red, background: UI.tint, color: UI.red },
   logoPick: { minWidth: 0, display: "grid", gridTemplateColumns: "22px 1fr", alignItems: "center", gap: 7, border: "none", background: "transparent", color: "inherit", padding: 0, cursor: "pointer", textAlign: "left" },
-  logoPlace: { border: `1px solid ${LINE}`, background: CARD, color: TXT, borderRadius: 7, padding: "5px 4px", fontSize: 8.5, fontWeight: 700, cursor: "pointer" },
+  logoPlace: { border: `1px solid ${UI.line}`, background: UI.panel, color: UI.text, borderRadius: 7, padding: "5px 4px", fontSize: 10, fontWeight: 700, cursor: "pointer" },
   layerBtns: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, marginBottom: 8 },
-  logoIndex: { width: 20, height: 20, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", background: BLACK, fontSize: 9, fontWeight: 800 },
-  logoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 9.5, fontWeight: 600 },
-  warnNote: { borderColor: "rgba(245,181,68,0.4)", color: "#fcd34d", background: "rgba(245,181,68,0.08)" },
-  dangerNote: { borderColor: "rgba(244,63,94,0.4)", color: "#fda4af", background: "rgba(244,63,94,0.08)" },
+  logoIndex: { width: 20, height: 20, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", background: UI.bg, fontSize: 10, fontWeight: 800 },
+  logoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, fontWeight: 600 },
+  warnNote: { borderColor: "rgba(245,181,68,0.4)", color: "#864b08", background: "rgba(245,181,68,0.08)" },
+  dangerNote: { borderColor: "rgba(244,63,94,0.4)", color: "#9c0812", background: "rgba(244,63,94,0.08)" },
   seg: { display: "grid", gap: 3 },
-  segBtn: { display: "flex", alignItems: "center", justifyContent: "center", gap: 5, background: CARD2, border: `1px solid ${LINE}`, color: TXT, borderRadius: 8, padding: "6px 5px", fontSize: 9.5, cursor: "pointer", lineHeight: 1.15 },
-  segOn: { borderColor: BLUE, background: "rgba(59,130,246,0.16)", color: "#93c5fd", fontWeight: 700 },
+  segBtn: { display: "flex", alignItems: "center", justifyContent: "center", gap: 5, background: UI.bg, border: `1px solid ${UI.line}`, color: UI.text, borderRadius: 8, padding: "6px 5px", fontSize: 11, cursor: "pointer", lineHeight: 1.15 },
+  segOn: { borderColor: UI.red, background: UI.tint, color: UI.red, fontWeight: 700 },
   dot: { width: 7, height: 7, borderRadius: "50%", flexShrink: 0, border: "1px solid rgba(255,255,255,0.2)" },
   stack: { display: "flex", flexDirection: "column", gap: 3 },
-  card: { display: "flex", flexDirection: "column", gap: 2, background: CARD2, border: `1px solid ${LINE}`, borderRadius: 8, padding: "7px 8px", textAlign: "left", cursor: "pointer", color: TXT, width: "100%" },
-  cardOn: { borderColor: BLUE, background: "rgba(59,130,246,0.14)", color: TXT },
+  card: { display: "flex", flexDirection: "column", gap: 2, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "7px 8px", textAlign: "left", cursor: "pointer", color: UI.text, width: "100%" },
+  cardOn: { borderColor: UI.red, background: UI.tint, color: UI.text },
   cardTitle: { fontSize: 10.5, fontWeight: 600 },
-  cardDesc: { fontSize: 8.5, color: DIM },
+  cardDesc: { fontSize: 10, color: UI.dim },
   fields: { display: "flex", gap: 6 },
-  readout: { marginTop: 9, background: CARD2, border: `1px solid ${LINE}`, borderRadius: 8, padding: "8px 10px" },
-  readLine: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: 9, color: DIM, padding: "2px 0" },
-  field: { flex: 1, display: "flex", alignItems: "center", gap: 4, background: CARD2, border: `1px solid ${LINE}`, borderRadius: 8, padding: "6px 7px", userSelect: "none" },
-  fieldLabel: { fontSize: 8.5, color: DIM, whiteSpace: "nowrap" },
-  fieldInput: { flex: 1, width: "100%", minWidth: 0, background: BLACK, border: `1px solid ${LINE}`, borderRadius: 6, color: TXT, fontSize: 11, fontWeight: 800, outline: "none", padding: "3px 5px", userSelect: "text" },
-  textarea: { width: "100%", boxSizing: "border-box", background: BLACK, border: `1px solid ${LINE}`, borderRadius: 8, padding: "8px 9px", color: TXT, fontSize: 12, fontWeight: 700, fontFamily: "inherit", resize: "vertical", outline: "none", lineHeight: 1.35 },
-  fieldUnit: { fontSize: 8.5, color: DIM },
-  colorRow: { display: "flex", alignItems: "center", gap: 8, marginTop: 8, background: CARD2, border: `1px solid ${LINE}`, borderRadius: 8, padding: "6px 7px", cursor: "pointer" },
+  readout: { marginTop: 9, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "8px 10px" },
+  readLine: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: 10, color: UI.dim, padding: "2px 0" },
+  field: { flex: 1, display: "flex", alignItems: "center", gap: 4, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "6px 7px", userSelect: "none" },
+  fieldLabel: { fontSize: 10, color: UI.dim, whiteSpace: "nowrap" },
+  fieldInput: { flex: 1, width: "100%", minWidth: 0, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 6, color: UI.text, fontSize: 11, fontWeight: 800, outline: "none", padding: "3px 5px", userSelect: "text" },
+  textarea: { width: "100%", boxSizing: "border-box", background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "8px 9px", color: UI.text, fontSize: 12, fontWeight: 700, fontFamily: "inherit", resize: "vertical", outline: "none", lineHeight: 1.35 },
+  fieldUnit: { fontSize: 10, color: UI.dim },
+  colorRow: { display: "flex", alignItems: "center", gap: 8, marginTop: 8, background: UI.bg, border: `1px solid ${UI.line}`, borderRadius: 8, padding: "6px 7px", cursor: "pointer" },
   colorInput: { width: 24, height: 18, border: "none", background: "transparent", cursor: "pointer", padding: 0 },
   slider: { marginBottom: 10 },
-  sliderHead: { display: "flex", justifyContent: "space-between", fontSize: 9.5, color: DIM, marginBottom: 4 },
-  sliderVal: { color: TXT, fontVariantNumeric: "tabular-nums" },
-  range: { width: "100%", accentColor: BLUE },
+  sliderHead: { display: "flex", justifyContent: "space-between", fontSize: 11, color: UI.dim, marginBottom: 4 },
+  sliderVal: { color: UI.text, fontVariantNumeric: "tabular-nums" },
+  range: { width: "100%", accentColor: UI.red },
   swatches: { display: "flex", gap: 7, paddingLeft: 1, flexWrap: "wrap" },
   swatch: { width: 17, height: 17, borderRadius: "50%", border: "none", cursor: "pointer", padding: 0 },
 };

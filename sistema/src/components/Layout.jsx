@@ -7,7 +7,7 @@ import MobileHeader from './MobileHeader'
 export default function Layout() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  // Los dos editores conservan su fondo y sus estilos originales.
+  // Los editores comparten el fondo del sistema, con estilos propios de lienzo.
   const editor = /^\/(prototipo|mockup-vitrina)\/?$/i.test(pathname)
   // Menú del sistema colapsable a íconos: da más ancho al Prototipo y al
   // Mockup de vidrio. Se recuerda la elección entre sesiones.
@@ -26,7 +26,7 @@ export default function Layout() {
 
       <MobileHeader />
 
-      <main className={`app-main min-h-screen pb-16 lg:pb-0 ${editor ? 'overflow-auto' : 'studio-workspace'}`}>
+      <main className={`app-main min-h-screen pb-16 lg:pb-0 ${editor ? 'studio-editor-page overflow-auto' : 'studio-workspace'}`}>
         <Outlet />
       </main>
 
