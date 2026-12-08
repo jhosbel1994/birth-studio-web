@@ -1,0 +1,34 @@
+.birth-corte {
+  min-height: 100vh;
+  padding: 1rem;
+  background: #fbfcfe radial-gradient(1100px 520px at 100% -5%, #eef3fd 0%, transparent 60%) fixed;
+  color: #172033;
+  font: 400 14px/20px "IBM Plex Sans", system-ui, sans-serif;
+}
+
+.birth-corte h1 {
+  font: 600 30px/36px "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.birth-corte .text-xs { font-size: 12px; line-height: 16px; }
+.birth-corte .text-sm { font-size: 13px; line-height: 18px; }
+.birth-corte .text-base { font-size: 14px; line-height: 20px; }
+.birth-corte .text-lg { font-size: 20px; line-height: 28px; }
+.birth-corte .rounded-lg { border-radius: 14px; }
+.birth-corte .rounded-xl { border-radius: 18px; }
+.birth-corte .corte-card { border-radius: 22px; box-shadow: 0 2px 12px rgb(23 32 51 / 6%); }
+
+.birth-corte :focus-visible {
+  outline: 2px solid #0878f5;
+  outline-offset: 1px;
+}
+
+@media (min-width: 640px) {
+  .birth-corte { padding: 1.5rem; }
+  .birth-corte h1 { font-size: 38px; line-height: 44px; }
+}
+
+@media (min-width: 768px) {
+  .birth-corte { padding: 2rem; }
+}

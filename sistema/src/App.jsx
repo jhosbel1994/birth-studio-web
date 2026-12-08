@@ -16,6 +16,7 @@ import MockupVitrina from './modules/mockup-superficies'
 
 // three.js es pesado: la página de Prototipo se carga solo cuando se abre.
 const Prototipo = lazy(() => import('./pages/Prototipo'))
+const Corte = lazy(() => import('./modules/corte/CortePage'))
 
 function CargandoPagina() {
   return (
@@ -38,6 +39,11 @@ export default function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="cotizador" element={<Cotizador />} />
+        <Route path="corte" element={
+          <Suspense fallback={<p className="p-6 font-dm text-sm">Cargando Corte...</p>}>
+            <Corte />
+          </Suspense>
+        } />
         <Route path="costeo-letras" element={<CosteoLetras />} />
         <Route path="clientes" element={<Clientes />} />
         <Route path="cotizaciones" element={<Cotizaciones />} />

@@ -1,9 +1,19 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx}'],
+  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
       colors: {
+        azul: '#0878F5',
+        'azul-hover': '#0768D6',
+        'azul-50': '#EAF2FE',
+        grafito: '#172033',
+        'gris-nodo': '#858994',
+        superficie: '#F2F3F5',
+        borde: '#E1E3E8',
+        'texto-2': '#5B6170',
+        ok: '#1E7F4F',
+        'corte-error': '#B8322A',
         birth: {
           red: '#e8000d',
           black: '#0a0a0a',
