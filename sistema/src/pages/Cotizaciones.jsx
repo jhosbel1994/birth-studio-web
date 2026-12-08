@@ -5,6 +5,7 @@ import {
   saveGasto, deleteGastoConReversa, savePago, deletePago, subscribeGastos, subscribePagos,
   subscribeInventario, saveInventarioItem, updateCotizacionEstado, ensureAcceptedDeposit, ensureCompletedPayment,
   descontarMaterialesTrabajo, revertirMaterialesTrabajo, actualizarFaseCotizacion,
+  asegurarSeguimientoToken,
 } from '../utils/storage'
 import { clp, fechaCorta, hoy, sumarDias, ESTADOS } from '../utils/formatters'
 import { FASES, faseLabel, urlSeguimiento } from '../utils/fases'
@@ -1200,6 +1201,17 @@ function SeguimientoModal({ cotizacion, cliente, onClose }) {
 
   const token = cot.seguimientoToken || ''
   const url = token ? urlSeguimiento(token) : ''
+
+  // Genera el link/QR apenas se abre el modal, aunque no haya fase elegida.
+  useEffect(() => {
+    if (cot.seguimientoToken) return
+    let vivo = true
+    asegurarSeguimientoToken(cot)
+      .then(upd => { if (vivo) setCot(upd) })
+      .catch(() => { /* si falla, aparecerá al elegir la primera fase */ })
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!url) { setQr(''); return }

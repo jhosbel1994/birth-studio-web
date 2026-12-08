@@ -2,7 +2,7 @@ import {
   collection, doc, getDoc, getDocs, setDoc, deleteDoc,
   query, orderBy, where, runTransaction, writeBatch, onSnapshot,
 } from 'firebase/firestore'
-import { ref, uploadBytes, getBlob, deleteObject } from 'firebase/storage'
+import { ref, uploadBytes, getBlob, getDownloadURL, deleteObject } from 'firebase/storage'
 import { auth, db, storage } from '../firebase'
 import { initialDepositId, finalPaymentId, planQuotePayments } from './quotePayments'
 export { initialDepositId, finalPaymentId } from './quotePayments'
@@ -197,6 +197,18 @@ export async function actualizarFaseCotizacion(cotizacion, faseId) {
   }
   await setDoc(doc(db, 'cotizaciones', cotizacion.id), patch, { merge: true })
   return { ...cotizacion, ...patch }
+}
+
+// Genera el token público (link/QR) sin cambiar la fase. Se llama al abrir el
+// modal de seguimiento para que el link esté disponible de inmediato, aunque
+// todavía no se haya elegido ninguna fase.
+export async function asegurarSeguimientoToken(cotizacion) {
+  if (!cotizacion?.id) throw new Error('Cotización inválida')
+  if (cotizacion.seguimientoToken) return cotizacion
+  const token = crypto.randomUUID().replace(/-/g, '')
+  await setDoc(doc(db, 'cotizaciones', cotizacion.id),
+    { seguimientoToken: token, updatedAt: new Date().toISOString() }, { merge: true })
+  return { ...cotizacion, seguimientoToken: token }
 }
 
 // ─── CONTRATOS ────────────────────────────────────────────────────────────────
