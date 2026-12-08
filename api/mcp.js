@@ -12,10 +12,22 @@ const ingresos = require('../server/finanzas/ingresos-repository.cjs')
 const consultasCot = require('../server/cotizaciones/consultas.cjs')
 const inventario = require('../server/inventario/inventario-repository.cjs')
 const precios = require('../server/cotizador/precios-repository.cjs')
+const gestion = require('../server/gestion/herramientas.cjs')
+const { faseLabel } = require('../server/gestion/cotizaciones.cjs')
 
 const PROTOCOL_VERSION = '2025-06-18'
 const SERVER_NAME = 'birth-studio-cotizaciones'
-const SERVER_VERSION = '1.0.0'
+const SERVER_VERSION = '2.0.0'
+// Guía que recibe Claude al conectar el servidor.
+const INSTRUCTIONS =
+  'Sistema interno de Birth Studio (letreros y publicidad, Chile). Montos en CLP enteros; ' +
+  'fechas YYYY-MM-DD en hora de Chile. Antes de crear, modificar o enviar algo muestra un ' +
+  'resumen y pide confirmación. Para borrar: llama primero sin confirmar, pregunta al usuario ' +
+  'y luego repite con confirmar=true. Las cotizaciones se identifican por folio (#00312). ' +
+  'Gastos e ingresos pueden ser de Birth (empresa) o Personal (ambito). Para buscar el ' +
+  'teléfono o correo de un cliente usa buscar_clientes. Muestra los links de WhatsApp/Gmail ' +
+  'como enlaces clicables.'
+
 const QUOTES_ENDPOINT = process.env.COTIZADOR_ENDPOINT_URL
   || 'https://www.bspublicidad.cl/api/external/cotizaciones'
 
@@ -24,6 +36,8 @@ const QUOTES_ENDPOINT = process.env.COTIZADOR_ENDPOINT_URL
 // que espera el endpoint.
 const TOOL_CREAR_COTIZACION = {
   name: 'crear_cotizacion',
+  title: 'Crear cotización',
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   description:
     'Crea una cotización en el sistema interno de Birth Studio (letreros, letras corpóreas, ' +
     'estructuras, publicidad). Queda en estado "por aceptar" con folio correlativo y lista para ' +
@@ -74,11 +88,13 @@ const TOOL_CREAR_COTIZACION = {
 
 const TOOL_REGISTRAR_GASTO = {
   name: 'registrar_gasto',
+  title: 'Registrar gasto',
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   description:
     'Registra un gasto en el sistema de Birth Studio (queda en Gastos & Finanzas). Úsalo cuando el ' +
     'usuario envíe una foto de una boleta/factura o describa un gasto: extrae los datos de la imagen, ' +
     'muéstrale un resumen y pide confirmación antes de registrar. Montos en pesos chilenos enteros; ' +
-    '"monto" es el TOTAL pagado.',
+    '"monto" es el TOTAL pagado. Usa ambito="personal" para gastos personales (no de la empresa).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -99,6 +115,11 @@ const TOOL_REGISTRAR_GASTO = {
         type: 'string',
         description: 'Notas opcionales: N° de boleta, RUT del proveedor, neto/IVA si vienen desglosados, etc.',
       },
+      ambito: {
+        type: 'string',
+        enum: ['birth', 'personal'],
+        description: 'Birth (empresa, por defecto) o Personal',
+      },
     },
     required: ['descripcion', 'monto', 'fecha', 'categoria'],
   },
@@ -106,6 +127,8 @@ const TOOL_REGISTRAR_GASTO = {
 
 const TOOL_CONSULTAR_BALANCE = {
   name: 'consultar_balance',
+  title: 'Consultar balance',
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   description:
     'Consulta el total de gastos (y opcionalmente ingresos) de Birth Studio en un período. Solo lectura. ' +
     'Útil para "¿cuánto gasté esta semana/mes?", "gastos por categoría", "gastos de este proveedor". ' +
@@ -130,12 +153,19 @@ const TOOL_CONSULTAR_BALANCE = {
         type: 'boolean',
         description: 'Si es true, incluye ingresos (pagos recibidos) y el neto (ingresos − gastos).',
       },
+      ambito: {
+        type: 'string',
+        enum: ['birth', 'personal'],
+        description: 'Solo Birth (empresa) o solo Personal. Sin él suma ambos y muestra el desglose.',
+      },
     },
   },
 }
 
 const TOOL_REGISTRAR_INGRESO = {
   name: 'registrar_ingreso',
+  title: 'Registrar ingreso',
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   description:
     'Registra un ingreso (pago recibido) en Birth Studio; queda en Gastos & Finanzas. Úsalo cuando el ' +
     'usuario reciba dinero: un abono/anticipo, el saldo o el pago total de una cotización, o cualquier otro ' +
@@ -172,9 +202,11 @@ const TOOL_REGISTRAR_INGRESO = {
 
 const TOOL_CONSULTAR_COTIZACIONES = {
   name: 'consultar_cotizaciones',
+  title: 'Consultar cotizaciones',
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   description:
     'Consulta las cotizaciones de Birth Studio y el estado de cada una (por aceptar, aceptada, terminada, ' +
-    'rechazada). Solo lectura. Filtra por estado, nombre de empresa, nombre de persona, RUT o folio. Usa ' +
+    'rechazada) y la fase del trabajo. Solo lectura. Filtra por estado, nombre de empresa, nombre de persona, RUT o folio. Usa ' +
     'estado="pendientes" para ver los trabajos aceptados que aún NO se terminan. Devuelve folio, cliente, ' +
     'estado, total y saldo pendiente (calculado con los pagos ya registrados).',
   inputSchema: {
@@ -197,6 +229,8 @@ const TOOL_CONSULTAR_COTIZACIONES = {
 
 const TOOL_CONSULTAR_INVENTARIO = {
   name: 'consultar_inventario',
+  title: 'Consultar inventario',
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   description:
     'Consulta el inventario de materiales de Birth Studio (stock actual con semáforo verde/amarillo/rojo). ' +
     'Solo lectura. Útil para "¿qué tengo en inventario?", "¿qué está por agotarse?". Filtra por nombre; con ' +
@@ -213,6 +247,8 @@ const TOOL_CONSULTAR_INVENTARIO = {
 
 const TOOL_CONSULTAR_PRECIO = {
   name: 'consultar_precio',
+  title: 'Consultar precio',
+  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   description:
     'Consulta los precios del cotizador de Birth Studio (telas, acrílico, sintra, LED, pendones, tarjetas, ' +
     'volantes, bastidores, etc.). Solo lectura. Busca por texto (ej: "acrílico 3mm", "led", "pendón 2.0") o ' +
@@ -305,7 +341,8 @@ async function registrarGastoTool(args = {}) {
     `• ${g.descripcion}\n` +
     `• Monto: ${clp(g.monto)}\n` +
     `• Fecha: ${g.fecha}\n` +
-    `• Categoría: ${g.categoria}` +
+    `• Categoría: ${g.categoria}\n` +
+    `• Ámbito: ${g.ambito === 'personal' ? 'Personal' : 'Birth'}` +
     (g.notas ? `\n• Notas: ${g.notas}` : '')
   return { isError: false, text }
 }
@@ -317,7 +354,7 @@ async function consultarBalanceTool(args = {}) {
     .sort((a, b) => b[1] - a[1])
     .map(([k, v]) => `   • ${k}: ${clp(v)}`)
   let text =
-    `📊 Balance — ${r.etiqueta}\n` +
+    `📊 Balance — ${r.etiqueta}${r.filtroAmbito ? ` · ${r.filtroAmbito === 'personal' ? 'Personal' : 'Birth'}` : ''}\n` +
     `Total gastos: ${clp(r.total)} (${r.cantidad} ${r.cantidad === 1 ? 'gasto' : 'gastos'})` +
     (r.filtroCategoria ? ` · categoría: ${r.filtroCategoria}` : '')
   if (lineas.length) text += `\nDesglose por ${r.agruparPor}:\n${lineas.join('\n')}`
@@ -325,6 +362,12 @@ async function consultarBalanceTool(args = {}) {
     text +=
       `\nIngresos (pagos recibidos): ${clp(r.ingresos)}` +
       `\nNeto (ingresos − gastos): ${clp(r.neto)}`
+  }
+  if (!r.filtroAmbito && r.porAmbito) {
+    const b = r.porAmbito.birth
+    const p = r.porAmbito.personal
+    text += `\nBirth: gastos ${clp(b.gastos)}` + (r.ingresos != null ? ` · ingresos ${clp(b.ingresos)} · neto ${clp(b.ingresos - b.gastos)}` : '')
+    text += `\nPersonal: gastos ${clp(p.gastos)}` + (r.ingresos != null ? ` · ingresos ${clp(p.ingresos)} · neto ${clp(p.ingresos - p.gastos)}` : '')
   }
   return { isError: false, text }
 }
@@ -355,7 +398,8 @@ async function consultarCotizacionesTool(args = {}) {
   const lineas = r.items.map(c => {
     const emp = c.empresa ? ` (${c.empresa})` : ''
     const saldo = c.saldoPendiente > 0 ? ` · saldo ${clp(c.saldoPendiente)}` : ' · pagada'
-    return `• ${c.folio} · ${c.estadoEtiqueta} · ${c.cliente}${emp} · total ${clp(c.total)}${saldo}`
+    const fase = ['aceptada', 'terminada'].includes(c.estado) && c.fase ? ` · fase: ${faseLabel(c.fase)}` : ''
+    return `• ${c.folio} · ${c.estadoEtiqueta}${fase} · ${c.cliente}${emp} · total ${clp(c.total)}${saldo}`
   })
   const cabecera = r.truncado ? `${r.total} (mostrando ${r.items.length})` : `${r.total}`
   const text =
@@ -414,6 +458,8 @@ async function consultarPrecioTool(args = {}) {
 
 // ─── Protocolo MCP (JSON-RPC 2.0 sobre Streamable HTTP) ───────────────────────
 
+const GESTION = new Map(gestion.map(h => [h.def.name, h]))
+
 function rpcResult(id, result) {
   return { jsonrpc: '2.0', id, result }
 }
@@ -430,6 +476,7 @@ async function handleRpc(msg) {
         protocolVersion: (params && params.protocolVersion) || PROTOCOL_VERSION,
         capabilities: { tools: {} },
         serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
+        instructions: INSTRUCTIONS,
       })
 
     case 'tools/list':
@@ -442,6 +489,7 @@ async function handleRpc(msg) {
           TOOL_CONSULTAR_COTIZACIONES,
           TOOL_CONSULTAR_INVENTARIO,
           TOOL_CONSULTAR_PRECIO,
+          ...gestion.map(h => h.def),
         ],
       })
 
@@ -457,6 +505,7 @@ async function handleRpc(msg) {
         else if (name === 'consultar_cotizaciones') out = await consultarCotizacionesTool(args)
         else if (name === 'consultar_inventario') out = await consultarInventarioTool(args)
         else if (name === 'consultar_precio') out = await consultarPrecioTool(args)
+        else if (GESTION.has(name)) out = await GESTION.get(name).run(args)
         else return rpcError(id, -32602, `Herramienta desconocida: ${name}`)
         return rpcResult(id, { content: [{ type: 'text', text: out.text }], isError: out.isError })
       } catch {

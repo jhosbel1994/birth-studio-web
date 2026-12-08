@@ -76,6 +76,7 @@ async function registrarGasto(input = {}, options = {}) {
   const fecha = String(input.fecha || '').trim()
   const categoria = String(input.categoria || '').trim()
   const notas = String(input.notas || '').trim().slice(0, 500)
+  const ambito = input.ambito === 'personal' ? 'personal' : 'birth'
 
   const errores = []
   if (!descripcion || descripcion.length > 200) errores.push('descripcion (texto de 1 a 200 caracteres)')
@@ -102,7 +103,7 @@ async function registrarGasto(input = {}, options = {}) {
 
   const id = crypto.randomUUID()
   const gasto = {
-    id, descripcion, monto, fecha, categoria, notas,
+    id, descripcion, monto, fecha, categoria, notas, ambito,
     origen: 'mcp', createdAt: new Date().toISOString(),
   }
   await db.collection('gastos').doc(id).set(gasto)
@@ -119,8 +120,13 @@ async function consultarBalance(input = {}, options = {}) {
 
   const snap = await db.collection('gastos')
     .where('fecha', '>=', inicio).where('fecha', '<=', fin).get()
+  const ambitoDe = x => (x && x.ambito === 'personal' ? 'personal' : 'birth')
+  const filtroAmbito = ['birth', 'personal'].includes(input.ambito) ? input.ambito : null
   let gastos = snap.docs.map(doc => doc.data())
+  if (filtroAmbito) gastos = gastos.filter(g => ambitoDe(g) === filtroAmbito)
   if (filtroCategoria) gastos = gastos.filter(g => g.categoria === filtroCategoria)
+  const porAmbito = { birth: { gastos: 0, ingresos: 0 }, personal: { gastos: 0, ingresos: 0 } }
+  for (const g of gastos) porAmbito[ambitoDe(g)].gastos += Number(g.monto) || 0
 
   const total = gastos.reduce((s, g) => s + (Number(g.monto) || 0), 0)
   const grupos = {}
@@ -136,13 +142,15 @@ async function consultarBalance(input = {}, options = {}) {
   if (input.incluir_ingresos) {
     const psnap = await db.collection('pagos')
       .where('fecha', '>=', inicio).where('fecha', '<=', fin).get()
-    ingresos = psnap.docs.reduce((s, p) => s + (Number(p.data().monto) || 0), 0)
+    const pagos = psnap.docs.map(d => d.data()).filter(p => !filtroAmbito || ambitoDe(p) === filtroAmbito)
+    ingresos = pagos.reduce((s, p) => s + (Number(p.monto) || 0), 0)
+    for (const p of pagos) porAmbito[ambitoDe(p)].ingresos += Number(p.monto) || 0
     neto = ingresos - total
   }
 
   return {
     ok: true, inicio, fin, etiqueta, total, cantidad: gastos.length,
-    agruparPor, grupos, filtroCategoria, ingresos, neto,
+    agruparPor, grupos, filtroCategoria, filtroAmbito, porAmbito, ingresos, neto,
   }
 }
 

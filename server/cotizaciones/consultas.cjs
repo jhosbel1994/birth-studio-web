@@ -75,6 +75,7 @@ async function consultarCotizaciones(input = {}, options = {}) {
       total,
       pagado,
       saldoPendiente: Math.max(0, total - pagado),
+      fase: cot.fase || '',
       fecha: cot.fecha || '',
       fechaVencimiento: cot.fechaVencimiento || '',
       createdAt: cot.createdAt || '',

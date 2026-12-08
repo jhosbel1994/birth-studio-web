@@ -44,6 +44,8 @@ async function consultarInventario(input = {}, options = {}) {
     const precio = Number(it.precio) || 0
     const estado = estadoStock(it)
     return {
+      id: it.id,
+      grupo: it.grupo || '',
       nombre: it.nombre || '',
       cantidad,
       unidad: it.tipo || 'unidad',

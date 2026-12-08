@@ -46,6 +46,11 @@ function makeFakeDb(seed = {}) {
               const r = ensure(coll).find(x => x.id === id)
               return { exists: !!r, id, data: () => r }
             },
+            async delete() {
+              const arr = ensure(coll)
+              const i = arr.findIndex(x => x.id === id)
+              if (i >= 0) arr.splice(i, 1)
+            },
           }
         },
       }
