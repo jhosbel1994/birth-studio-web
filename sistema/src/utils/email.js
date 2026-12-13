@@ -215,19 +215,15 @@ export function buildWhatsAppUrl(cotizacion, cliente) {
   return telWA ? `https://wa.me/${telWA}?text=${texto}` : `https://wa.me/?text=${texto}`
 }
 
-export function buildDatosBancariosWhatsAppUrl(cotizacion, cliente) {
+export function buildDatosBancariosWhatsAppUrl(cotizacion, cliente, cuenta) {
   const tel = cliente?.telefono?.replace(/\D/g, '') || ''
   const telWA = tel.startsWith('56') ? tel : tel ? `56${tel}` : ''
   const nombre = cliente?.nombre || cotizacion?.clienteNombre || ''
   const saludo = nombre ? `Hola ${nombre},` : 'Hola,'
   const texto = encodeURIComponent(
     `${saludo}\n\nAdjunto nuestros datos bancarios para realizar la transferencia:\n\n` +
-    `Birth Studio SpA\n` +
-    `RUT: 77.990.344-3\n` +
-    `Banco Estado\n` +
-    `Tipo de cuenta: Chequera electrónica\n` +
-    `N° de cuenta: 90279056174\n` +
-    `Correo: ventas@bspublicidad.cl\n\n` +
+    `${cuenta.bancoTitular}\nRUT: ${cuenta.bancoRut}\n${cuenta.banco}\n` +
+    `${cuenta.tipoCuenta}\nNº ${cuenta.numeroCuenta}\nCorreo: ${cuenta.correoPagos}\n\n` +
     `Por favor, envíanos el comprobante por este mismo medio. Muchas gracias.`
   )
   return telWA ? `https://wa.me/${telWA}?text=${texto}` : `https://wa.me/?text=${texto}`

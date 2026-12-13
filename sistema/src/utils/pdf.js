@@ -1,6 +1,8 @@
 import { jsPDF } from 'jspdf'
 import { clp, fechaCorta } from './formatters'
 import { identidadCliente } from './clienteIdentidad'
+import { cargarDatosTransferencia } from './datosTransferencia'
+import { AVISO_COMPROBANTE, NOTA_COMPROBANTE, netoComprobante } from './comprobanteCompra'
 import logoBirthUrl from '../assets/logo-birth.png'
 import logoTensionUrl from '../assets/logo-tension.png'
 
@@ -12,17 +14,7 @@ const EMPRESA = {
   web: 'www.bspublicidad.cl',
   whatsapp: '+56 9 7724 7545',
   ciudad: 'Talca, Chile',
-  // Datos bancarios para transferencia.
-  // OJO: la cuenta está registrada en el banco bajo el RUT anterior
-  // (Birth Studio SpA, 77.990.344-3). El titular/RUT de la cuenta deben
-  // coincidir con los del banco para que la transferencia no rebote,
-  // aunque el emisor de la cotización use la razón social nueva.
-  bancoTitular: 'Birth Studio SpA',
-  bancoRut: '77.990.344-3',
-  banco: 'Banco Estado',
-  tipoCuenta: 'Chequera electrónica',
-  numeroCuenta: '90279056174',
-  correoPagos: 'ventas@bspublicidad.cl',
+
 }
 
 // Misma SpA (mismo RUT), marca distinta para proyectos de obras y
@@ -153,7 +145,7 @@ function addEmpresaInfo(doc, y, empresa = EMPRESA) {
 }
 
 // Caja con los datos bancarios para transferencia. Se dibuja en la página 1.
-function addDatosBancarios(doc, y, empresa = EMPRESA) {
+function addDatosBancarios(doc, y, cuenta) {
   const x = 14, w = 88, h = 32
   // Marco
   doc.setFillColor(248, 248, 248)
@@ -179,12 +171,12 @@ function addDatosBancarios(doc, y, empresa = EMPRESA) {
     doc.text(String(valor), x + 30, ty)
     ty += 4
   }
-  row('Titular:', empresa.bancoTitular || empresa.nombre)
-  row('RUT:', empresa.bancoRut || empresa.rut)
-  row('Banco:', empresa.banco)
-  row('Tipo cuenta:', empresa.tipoCuenta)
-  row('N° cuenta:', empresa.numeroCuenta, true)
-  row('Correo:', empresa.correoPagos)
+  row('Titular:', cuenta.bancoTitular)
+  row('RUT:', cuenta.bancoRut)
+  row('Banco:', cuenta.banco)
+  row('Tipo cuenta:', cuenta.tipoCuenta)
+  row('N° cuenta:', cuenta.numeroCuenta, true)
+  row('Correo:', cuenta.correoPagos)
   return y + h
 }
 
@@ -253,7 +245,10 @@ function linea(doc, y) {
 // modo: 'download' | 'preview' | 'blob'
 export async function generarCotizacionPDF(cotizacion, cliente, modo = 'download') {
   const empresa = empresaDe(cotizacion)
-  const logo = await cargarLogo(logoUrlDe(cotizacion))
+  const [logo, cuenta] = await Promise.all([
+    cargarLogo(logoUrlDe(cotizacion)),
+    cargarDatosTransferencia().catch(() => null),
+  ])
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
 
   addHeader(doc, 'COTIZACIÓN', cotizacion.numero, logo, empresa === EMPRESA_TENSION ? 'TENSIÓN' : 'BIRTH')
@@ -415,7 +410,13 @@ export async function generarCotizacionPDF(cotizacion, cliente, modo = 'download
 
   // Datos bancarios (izquierda), en paralelo con el bloque de totales (derecha)
   const bancoTop = y - 2
-  const bancoBottom = addDatosBancarios(doc, bancoTop, empresa)
+  if (!cuenta) {
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8)
+    doc.setTextColor(...GRIS)
+    doc.text('Solicita los datos bancarios a nuestro equipo.', 14, y + 4)
+  }
+  const bancoBottom = cuenta ? addDatosBancarios(doc, bancoTop, cuenta) : y + 8
 
   const tieneDescuento = cotizacion.descuento > 0 && cotizacion.montoDescuento > 0
   if (tieneDescuento) {
@@ -534,6 +535,62 @@ export async function generarCotizacionPDF(cotizacion, cliente, modo = 'download
   if (modo === 'blob') {
     return { blob: doc.output('blob'), filename }
   }
+  doc.save(filename)
+  return { filename }
+}
+
+export async function generarComprobanteCompraPDF(cotizacion, cliente, modo = 'download') {
+  const neto = netoComprobante(cotizacion)
+  if (neto === null) throw new Error('Monto neto no disponible')
+  const doc = new jsPDF({ format: 'a4', unit: 'mm' })
+  const empresa = empresaDe(cotizacion)
+  const logo = await cargarLogo(logoUrlDe(cotizacion))
+  const numero = String(cotizacion.numero ?? '').slice(0, 32)
+  addHeader(doc, 'DOCUMENTO NO TRIBUTARIO', '', logo, empresa === EMPRESA_TENSION ? 'TENSIÓN' : 'BIRTH')
+  addEmpresaInfo(doc, 43, empresa)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(22)
+  doc.setTextColor(...NEGRO)
+  doc.text('Comprobante de compra', 14, 76)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(10)
+  doc.setTextColor(...GRIS)
+  const fecha = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', dateStyle: 'medium' }).format(new Date())
+  doc.text(`Cotización #${numero || '—'}  ·  Generado el ${fecha}`, 14, 84)
+
+  doc.setFillColor(248, 248, 248)
+  doc.roundedRect(14, 93, 182, 28, 2, 2, 'F')
+  doc.setTextColor(...NEGRO)
+  doc.setFont('helvetica', 'bold')
+  doc.text(doc.splitTextToSize(AVISO_COMPROBANTE, 170), 20, 101)
+  doc.setFont('helvetica', 'normal')
+  doc.text(NOTA_COMPROBANTE, 20, 115)
+
+  let y = 134
+  function campo(etiqueta, valor, max) {
+    doc.setFontSize(9)
+    doc.setTextColor(...GRIS)
+    doc.text(etiqueta, 14, y)
+    doc.setFontSize(11)
+    doc.setTextColor(...NEGRO)
+    const texto = String(valor || '—').trim()
+    const lineas = doc.splitTextToSize(texto.replace(/\s+/g, ' ').slice(0, max), 182)
+    if (texto.length > max) lineas.push('...')
+    doc.text(lineas, 14, y + 6)
+    y += 12 + lineas.length * 5
+  }
+  campo('Cliente', cliente, 160)
+  if (typeof cotizacion.descripcion === 'string' && cotizacion.descripcion.trim()) campo('Proyecto', cotizacion.descripcion, 450)
+
+  doc.setDrawColor(...GRIS_CLARO)
+  doc.line(14, y, 196, y)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.text('Monto neto de la cotización', 14, y + 12)
+  doc.setFontSize(19)
+  doc.text(clp(neto), 196, y + 12, { align: 'right' })
+  const filename = `Comprobante_compra_${numero.replace(/[^0-9A-Za-z_-]/g, '') || 'cotizacion'}.pdf`
+  if (modo === 'blob') return { blob: doc.output('blob'), filename }
   doc.save(filename)
   return { filename }
 }

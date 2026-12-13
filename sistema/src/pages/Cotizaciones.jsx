@@ -17,6 +17,8 @@ import { enviarCotizacionEmailJS, abrirGmailCompose, buildWhatsAppUrl, buildDato
 import { CATEGORIAS, PRODUCTOS } from '../data/productos'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AdjuntarPrototipo from '../components/AdjuntarPrototipo'
+import ComprobanteCompra from '../components/ComprobanteCompra'
+import { cargarDatosTransferencia } from '../utils/datosTransferencia'
 import {
   markQuoteSent, shouldAutoReject, autoRejectedQuote, quoteTrackingLabel,
 } from '../utils/cotizacionesWorkflow'
@@ -299,7 +301,7 @@ function ActionPill({ icon: Icon, label, tone = 'neutral', onClick, disabled }) 
 }
 
 // ─── MENÚ DE ACCIONES ─────────────────────────────────────────────────────────
-function AccionesMenu({ cotizacion, clientes, onResumen, onVerPDF, onDescargar, onEditar, onEliminar, onEnviarEmail, onEnviarWhatsApp, onEnviarDatosBancarios, onFinanzas, onTerminar, onMateriales, onSeguimiento, onClose }) {
+function AccionesMenu({ cotizacion, clientes, onResumen, onVerPDF, onDescargar, onComprobante, onEditar, onEliminar, onEnviarEmail, onEnviarWhatsApp, onEnviarDatosBancarios, onFinanzas, onTerminar, onMateriales, onSeguimiento, onClose }) {
   const cliente = clientes.find(c => c.id === cotizacion.clienteId) || null
 
   const acciones = [
@@ -310,6 +312,7 @@ function AccionesMenu({ cotizacion, clientes, onResumen, onVerPDF, onDescargar, 
         { icon: Wallet, label: 'Finanzas del proyecto', desc: 'Abonos, materiales y residual', onClick: onFinanzas },
         { icon: FileText, label: 'Ver PDF', desc: 'Vista previa', onClick: onVerPDF },
         { icon: Download, label: 'Descargar PDF', desc: 'Guardar archivo', onClick: onDescargar },
+        { icon: FileText, label: 'Comprobante de compra', desc: 'Documento no tributario', onClick: onComprobante },
       ]
     },
     {
@@ -1350,6 +1353,7 @@ export default function Cotizaciones() {
   const [modal, setModal] = useState(null)
   const [menuAbierto, setMenuAbierto] = useState(null) // cotizacion id
   const [resumen, setResumen] = useState(null) // cotizacion obj
+  const [comprobante, setComprobante] = useState(null)
   const [finanzas, setFinanzas] = useState(null) // cotizacion obj (panel de finanzas)
   const [pdfPreview, setPdfPreview] = useState(null) // { url, filename }
   const [envioEstado, setEnvioEstado] = useState(null)
@@ -1447,6 +1451,7 @@ export default function Cotizaciones() {
     { icon: Wallet, label: 'Finanzas', onClick: () => setFinanzas(c) },
     { icon: FileText, label: 'Ver PDF', onClick: () => handlePDF(c, 'preview') },
     { icon: Download, label: 'Descargar PDF', onClick: () => handlePDF(c, 'download') },
+    { icon: FileText, label: 'Comprobante de compra', onClick: () => setComprobante(c) },
     'sep',
     { icon: Mail, label: 'Enviar por email', onClick: () => handleEnviarEmail(c) },
     { icon: MessageCircle, label: 'Enviar por WhatsApp', onClick: () => handleEnviarWhatsApp(c) },
@@ -1579,11 +1584,23 @@ export default function Cotizaciones() {
     }
   }
 
-  const handleEnviarDatosBancarios = (cot) => {
+  const handleEnviarDatosBancarios = async (cot) => {
     const cliente = clienteLocal(cot.clienteId)
     setMenuAbierto(null)
     setMenuFila(null)
-    window.open(buildDatosBancariosWhatsAppUrl(cot, cliente), '_blank')
+    const ventana = window.open('about:blank', '_blank')
+    if (!ventana) {
+      setEnvioEstado({ tipo: 'error', mensaje: 'Permite abrir ventanas emergentes para preparar el mensaje.' })
+      return
+    }
+    ventana.opener = null
+    try {
+      const cuenta = await cargarDatosTransferencia()
+      ventana.location.replace(buildDatosBancariosWhatsAppUrl(cot, cliente, cuenta))
+    } catch {
+      ventana.close()
+      setEnvioEstado({ tipo: 'error', mensaje: 'No se pudieron cargar los datos de transferencia. Revisa la conexión y vuelve a intentar.' })
+    }
   }
 
   const filtradas = cotizaciones
@@ -1634,6 +1651,10 @@ export default function Cotizaciones() {
         />
       )}
 
+      {comprobante && (
+        <ComprobanteCompra cotizacion={comprobante} cliente={clienteLocal(comprobante.clienteId)} onClose={() => setComprobante(null)} />
+      )}
+
       {finanzas && (
         <FinanzasCotizacion
           cotizacion={finanzas}
@@ -1681,6 +1702,7 @@ export default function Cotizaciones() {
           onResumen={() => { setResumen(cotMenu); setMenuAbierto(null) }}
           onVerPDF={() => { handlePDF(cotMenu, 'preview'); setMenuAbierto(null) }}
           onDescargar={() => { handlePDF(cotMenu, 'download'); setMenuAbierto(null) }}
+          onComprobante={() => { setComprobante(cotMenu); setMenuAbierto(null) }}
           onEnviarEmail={() => handleEnviarEmail(cotMenu)}
           onEnviarWhatsApp={() => handleEnviarWhatsApp(cotMenu)}
           onEnviarDatosBancarios={() => handleEnviarDatosBancarios(cotMenu)}
