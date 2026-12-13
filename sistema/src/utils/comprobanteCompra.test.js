@@ -1,20 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { netoComprobante } from './comprobanteCompra.js'
+import { pagoParaComprobante } from './comprobanteCompra.js'
+const pago = { id:'p1', cotizacionId:'c1', monto:55000, fecha:'2026-12-12', tipo:'anticipo' }
 
-test('usa el neto guardado sin recontar descuento ni traslado', () => {
-  assert.equal(netoComprobante({ total: 130900, iva: 20900, subtotal: 90000, traslado: 20000, montoDescuento: 10000 }), 110000)
+test('usa exactamente el abono registrado y su fecha', () => {
+  assert.deepEqual(pagoParaComprobante('c1', pago), {
+    id:'p1', monto:55000, fecha:'2026-12-12', fechaVisible:'12-12-2026', tipo:'Anticipo', automatico:false,
+  })
 })
-test('conserva el neto de cotizaciones sin IVA y acepta cero real', () => {
-  assert.equal(netoComprobante({ total: '100000', iva: '0' }), 100000)
-  assert.equal(netoComprobante({ total: 0, iva: 0 }), 0)
+test('marca operaciones automáticas para pedir confirmación', () => {
+  assert.equal(pagoParaComprobante('c1', { ...pago, automatico:true }).automatico, true)
+  assert.equal(pagoParaComprobante('c1', { ...pago, origen:'cotizacion_aceptada' }).automatico, true)
 })
-test('acepta registros antiguos con subtotal neto y traslado', () => {
-  assert.equal(netoComprobante({ subtotal: 90000, traslado: 20000, conIva: true }), 110000)
-  assert.equal(netoComprobante({ total: 100000, conIva: false }), 100000)
-})
-test('no emite un monto inventado con datos faltantes o inválidos', () => {
-  for (const datos of [{}, { total: 100000 }, { subtotal: '' }, { total: 0, iva: 5 }, { total: false, iva: 0 }, { subtotal: 100000, traslado: -1 }]) {
-    assert.equal(netoComprobante(datos), null)
+test('rechaza datos ajenos, montos inválidos y fechas inexistentes', () => {
+  for (const item of [undefined, {...pago,monto:0}, {...pago,monto:'x'}, {...pago,fecha:'2026-02-31'}, {...pago,cotizacionId:'otra'}]) {
+    assert.equal(pagoParaComprobante('c1', item), null)
   }
 })

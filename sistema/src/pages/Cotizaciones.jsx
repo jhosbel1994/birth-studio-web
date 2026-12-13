@@ -1652,7 +1652,7 @@ export default function Cotizaciones() {
       )}
 
       {comprobante && (
-        <ComprobanteCompra cotizacion={comprobante} cliente={clienteLocal(comprobante.clienteId)} onClose={() => setComprobante(null)} />
+        <ComprobanteCompra cotizacion={comprobante} cliente={clienteLocal(comprobante.clienteId)} onClose={() => setComprobante(null)} onFinanzas={() => { setFinanzas(comprobante); setComprobante(null) }} />
       )}
 
       {finanzas && (

@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import { clp, fechaCorta } from './formatters'
 import { identidadCliente } from './clienteIdentidad'
 import { cargarDatosTransferencia } from './datosTransferencia'
-import { AVISO_COMPROBANTE, NOTA_COMPROBANTE, netoComprobante } from './comprobanteCompra'
+import { AVISO_COMPROBANTE, pagoParaComprobante } from './comprobanteCompra'
 import logoBirthUrl from '../assets/logo-birth.png'
 import logoTensionUrl from '../assets/logo-tension.png'
 
@@ -539,9 +539,9 @@ export async function generarCotizacionPDF(cotizacion, cliente, modo = 'download
   return { filename }
 }
 
-export async function generarComprobanteCompraPDF(cotizacion, cliente, modo = 'download') {
-  const neto = netoComprobante(cotizacion)
-  if (neto === null) throw new Error('Monto neto no disponible')
+export async function generarComprobanteCompraPDF(cotizacion, cliente, pago, { modo = 'download', confirmarAutomatico = false } = {}) {
+  const recibido = pagoParaComprobante(cotizacion.id, pago)
+  if (!recibido || (recibido.automatico && !confirmarAutomatico)) throw new Error('Se requiere un pago recibido confirmado.')
   const ancho = 80
   const margen = 7
   const anchoTexto = ancho - margen * 2
@@ -581,15 +581,16 @@ export async function generarComprobanteCompraPDF(cotizacion, cliente, modo = 'd
   texto('Comprobante de compra', { pt: 12, negrita: true, centro: true })
   texto('DOCUMENTO NO TRIBUTARIO', { pt: 8, negrita: true, centro: true, espacio: 1 })
   texto(`Cotización #${numero || '—'}`, { espacio: 3 })
-  texto(`Fecha: ${fecha}`)
+  texto(`Fecha de emisión: ${fecha}`)
+  texto(`Fecha de pago: ${recibido.fechaVisible}`)
+  texto(`Concepto: ${recibido.tipo}`)
   campo('Cliente', cliente, 160)
   if (typeof cotizacion.descripcion === 'string' && cotizacion.descripcion.trim()) campo('Proyecto', cotizacion.descripcion, 450)
   lineaTicket()
-  texto('Monto neto de la cotización', { negrita: true, centro: true })
-  texto(clp(neto), { pt: 18, negrita: true, centro: true, espacio: 0.5 })
+  texto('Monto recibido', { negrita: true, centro: true })
+  texto(clp(recibido.monto), { pt: 18, negrita: true, centro: true, espacio: 0.5 })
   lineaTicket()
   texto(AVISO_COMPROBANTE, { pt: 8.5, negrita: true })
-  texto(NOTA_COMPROBANTE, { pt: 8.5, espacio: 2 })
 
   // Recrear la página una vez medido todo, para que el rollo no lleve espacio de más.
   doc.addPage([ancho, Math.max(85, Math.ceil(y + 7))], 'portrait')

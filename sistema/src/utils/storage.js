@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDoc, getDocs, setDoc, deleteDoc,
+  collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, deleteDoc,
   query, orderBy, where, runTransaction, writeBatch, onSnapshot,
 } from 'firebase/firestore'
 import { ref, uploadBytes, getBlob, getDownloadURL, deleteObject } from 'firebase/storage'
@@ -715,6 +715,11 @@ export function subscribeCotizaciones(cb) {
 
 export function subscribeGastos(cb) {
   return onSnapshot(query(collection(db, 'gastos'), orderBy('createdAt', 'desc')), snap => cb(snapsToArr(snap)))
+}
+
+export async function cargarPagosCotizacion(cotizacionId) {
+  const resultados = await getDocsFromServer(query(collection(db, 'pagos'), where('cotizacionId', '==', cotizacionId)))
+  return snapsToArr(resultados)
 }
 
 export function subscribePagos(cb) {
