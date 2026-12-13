@@ -542,53 +542,73 @@ export async function generarCotizacionPDF(cotizacion, cliente, modo = 'download
 export async function generarComprobanteCompraPDF(cotizacion, cliente, modo = 'download') {
   const neto = netoComprobante(cotizacion)
   if (neto === null) throw new Error('Monto neto no disponible')
-  const doc = new jsPDF({ format: 'a4', unit: 'mm' })
+  const ancho = 80
+  const margen = 7
+  const anchoTexto = ancho - margen * 2
   const empresa = empresaDe(cotizacion)
-  const logo = await cargarLogo(logoUrlDe(cotizacion))
-  const numero = String(cotizacion.numero ?? '').slice(0, 32)
-  addHeader(doc, 'DOCUMENTO NO TRIBUTARIO', '', logo, empresa === EMPRESA_TENSION ? 'TENSIÓN' : 'BIRTH')
-  addEmpresaInfo(doc, 43, empresa)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(22)
-  doc.setTextColor(...NEGRO)
-  doc.text('Comprobante de compra', 14, 76)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
-  doc.setTextColor(...GRIS)
+  const doc = new jsPDF({ format: [ancho, 100], unit: 'mm' })
+  const numero = String(cotizacion.numero ?? '').replace(/\s+/g, ' ').trim().slice(0, 32)
   const fecha = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', dateStyle: 'medium' }).format(new Date())
-  doc.text(`Cotización #${numero || '—'}  ·  Generado el ${fecha}`, 14, 84)
+  let y = 7
+  const bloques = []
 
-  doc.setFillColor(248, 248, 248)
-  doc.roundedRect(14, 93, 182, 28, 2, 2, 'F')
-  doc.setTextColor(...NEGRO)
-  doc.setFont('helvetica', 'bold')
-  doc.text(doc.splitTextToSize(AVISO_COMPROBANTE, 170), 20, 101)
-  doc.setFont('helvetica', 'normal')
-  doc.text(NOTA_COMPROBANTE, 20, 115)
-
-  let y = 134
-  function campo(etiqueta, valor, max) {
-    doc.setFontSize(9)
-    doc.setTextColor(...GRIS)
-    doc.text(etiqueta, 14, y)
-    doc.setFontSize(11)
-    doc.setTextColor(...NEGRO)
-    const texto = String(valor || '—').trim()
-    const lineas = doc.splitTextToSize(texto.replace(/\s+/g, ' ').slice(0, max), 182)
-    if (texto.length > max) lineas.push('...')
-    doc.text(lineas, 14, y + 6)
-    y += 12 + lineas.length * 5
+  function texto(valor, { pt = 9, negrita = false, centro = false, espacio = 0 } = {}) {
+    const fuente = negrita ? 'bold' : 'normal'
+    doc.setFont('helvetica', fuente)
+    doc.setFontSize(pt)
+    const lineas = doc.splitTextToSize(String(valor), anchoTexto)
+    const alto = pt * 25.4 / 72 * 1.22
+    y += espacio
+    bloques.push({ lineas, fuente, pt, centro, inicio: y + pt * 25.4 / 72 })
+    y += alto * lineas.length
   }
+
+  function lineaTicket() {
+    y += 3
+    bloques.push({ separador: y })
+    y += 3
+  }
+
+  function campo(etiqueta, valor, max) {
+    const limpio = String(valor || '').replace(/\s+/g, ' ').trim()
+    texto(etiqueta, { pt: 8, negrita: true, espacio: 2 })
+    texto(limpio.length > max ? limpio.slice(0, max - 3) + '...' : limpio || '—')
+  }
+
+  texto(empresa.nombre, { pt: 13, negrita: true, centro: true })
+  texto(`RUT ${empresa.rut}`, { pt: 8, centro: true })
+  lineaTicket()
+  texto('Comprobante de compra', { pt: 12, negrita: true, centro: true })
+  texto('DOCUMENTO NO TRIBUTARIO', { pt: 8, negrita: true, centro: true, espacio: 1 })
+  texto(`Cotización #${numero || '—'}`, { espacio: 3 })
+  texto(`Fecha: ${fecha}`)
   campo('Cliente', cliente, 160)
   if (typeof cotizacion.descripcion === 'string' && cotizacion.descripcion.trim()) campo('Proyecto', cotizacion.descripcion, 450)
+  lineaTicket()
+  texto('Monto neto de la cotización', { negrita: true, centro: true })
+  texto(clp(neto), { pt: 18, negrita: true, centro: true, espacio: 0.5 })
+  lineaTicket()
+  texto(AVISO_COMPROBANTE, { pt: 8.5, negrita: true })
+  texto(NOTA_COMPROBANTE, { pt: 8.5, espacio: 2 })
 
-  doc.setDrawColor(...GRIS_CLARO)
-  doc.line(14, y, 196, y)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.text('Monto neto de la cotización', 14, y + 12)
-  doc.setFontSize(19)
-  doc.text(clp(neto), 196, y + 12, { align: 'right' })
+  // Recrear la página una vez medido todo, para que el rollo no lleve espacio de más.
+  doc.addPage([ancho, Math.max(85, Math.ceil(y + 7))], 'portrait')
+  doc.deletePage(1)
+  doc.setTextColor(0)
+  for (const bloque of bloques) {
+    if (bloque.separador) {
+      doc.setLineWidth(0.22)
+      doc.line(margen, bloque.separador, ancho - margen, bloque.separador)
+      continue
+    }
+    doc.setFont('helvetica', bloque.fuente)
+    doc.setFontSize(bloque.pt)
+    doc.text(bloque.lineas, bloque.centro ? ancho / 2 : margen, bloque.inicio, {
+      align: bloque.centro ? 'center' : 'left',
+      lineHeightFactor: 1.22,
+    })
+  }
+
   const filename = `Comprobante_compra_${numero.replace(/[^0-9A-Za-z_-]/g, '') || 'cotizacion'}.pdf`
   if (modo === 'blob') return { blob: doc.output('blob'), filename }
   doc.save(filename)
