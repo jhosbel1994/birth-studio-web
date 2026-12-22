@@ -97,3 +97,11 @@ body:not(.corporate-home)>footer{max-width:none;background:#18181b;color:#d4d4d8
 .birth-analytics>div{display:flex;flex-wrap:wrap;gap:8px}
 .birth-analytics button{min-height:44px;padding:6px 11px;border:1px solid #64646a;border-radius:4px;background:#fff;color:#18181b;font:inherit;cursor:pointer}
 .birth-analytics-options{display:block;margin:12px auto;padding:4px 10px;min-height:44px;border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
+
+/* Ajustes de navegación y legibilidad de la portada. */
+.corporate-home #campos-correo[hidden]{display:none}
+.corporate-home #cotizador .b-eyebrow{color:#ff7777}
+.corporate-home > footer .text-white\/40{color:#a1a1aa}
+@media(max-width:767px){
+  .corporate-home #whatsapp-float.is-gallery-visible:not(:focus-visible):not(.is-dragging){display:none!important}
+}
