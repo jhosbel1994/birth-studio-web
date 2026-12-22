@@ -394,6 +394,8 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
 <link rel="stylesheet" href="/css/corporativo.css?v=revision-2">
 <script src="/js/medicion.js?v=revision-3" defer></script>
 <script src="/js/novedades-proceso.js?v=revision-5" defer></script>
+<link rel="stylesheet" href="/css/portada-proyectos.css?v=1">
+<script src="/js/portada-proyectos.js?v=1" defer></script>
 </head>
 
 <body class="corporate-home bg-[#fafafa] text-on-surface font-sans antialiased">
@@ -449,15 +451,71 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
 
 <main class="w-full">
 
-<section class="b-news" id="novedades" aria-label="Novedades de Birth Studio" aria-roledescription="carrusel"><div class="b-wrap b-news__inner"><div class="b-news__viewport" aria-live="off"><article class="b-news__slide b-news__slide--image b-news__slide--contact is-active"><a class="b-news__artwork" href="/assets/banners/corte-laser.jpg" target="_blank" rel="noopener" aria-label="Ampliar imagen: Corte y grabado láser"><img src="/assets/banners/corte-laser.jpg" alt="Birth Studio Publicidad: ofrecemos corte láser para tus proyectos." width="1920" height="480" fetchpriority="high" decoding="async"></a><div class="b-news__contact"><div class="b-news__identity"><p class="b-news__name">Corte y grabado láser</p><a class="b-news__zoom" href="/assets/banners/corte-laser.jpg" target="_blank" rel="noopener">Ampliar imagen</a></div><div class="b-news__actions"><a class="b-news__whatsapp" data-service="Corte y grabado láser" href="https://wa.me/56977247545?text=Hola%2C%20quiero%20cotizar%20un%20corte%20l%C3%A1ser." target="_blank" rel="noopener">Consultar por WhatsApp</a><a class="b-news__email" href="/?contacto=correo&amp;servicio=Corte%20y%20grabado%20l%C3%A1ser#visita-form">Cotizar por correo</a></div></div></article></div><div class="b-news__dots" role="group" aria-label="Elegir imagen del banner" hidden></div></div></section>
-<!-- HERO -->
-<section class="b-hero" aria-labelledby="portada-title"><div class="b-wrap">
-<div class="b-hero__grid"><div>
+<aside class="b-holiday" id="saludo-navidad" hidden aria-label="Saludo de Navidad">
+<div class="b-wrap b-holiday__inner">
+<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2.5l1.25 4.25L17.5 8l-4.25 1.25L12 13.5l-1.25-4.25L6.5 8l4.25-1.25L12 2.5zM5.5 12v7M2 15.5h7M18.5 14v7M15 17.5h7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p><strong>¡Que tengas una bonita Navidad!</strong> <span>Un saludo de todo el equipo de Birth Studio.</span></p>
+</div></aside>
+
+<section class="b-hero b-portfolio-hero" aria-labelledby="portada-title">
+<div class="b-wrap">
+<div class="b-portfolio-intro">
+<div>
 <p class="b-eyebrow">Birth Studio Publicidad · Talca y el Maule</p>
 <h1 id="portada-title">Letreros luminosos y letras corpóreas <em>para empresas.</em></h1>
-<p class="b-lead">Diseñamos, fabricamos en nuestro taller e instalamos el letrero de tu empresa. Una misma marca en tu fachada, recepción y sucursales.</p>
-<div class="b-actions"><a class="b-button" href="/?contacto=correo#visita-form">Solicitar cotización</a><a class="b-button b-button--outline" href="#monografias">Ver proyectos para empresas</a></div>
-</div><figure class="b-hero__image"><img src="/assets/proyectos-corporativos/grupo-montes-fachada.jpg" alt="Letrero de Grupo Montes instalado en la fachada de sus oficinas" width="1280" height="960" fetchpriority="high" decoding="async"><figcaption><span>Grupo Montes · Fachada de oficinas</span><a href="/proyectos-letreros-talca.html#grupo-montes">Ver proyecto</a></figcaption></figure></div>
+</div>
+<div class="b-portfolio-contact">
+<p>Fabricamos letreros, señalética y piezas de acrílico a medida en nuestro taller de Talca. Diseñamos, cortamos y también instalamos.</p>
+<div class="b-portfolio-actions"><a class="b-button" href="/?contacto=correo#visita-form">Cotizar por correo</a>
+<a class="b-button b-button--outline" href="https://wa.me/56977247545?text=Hola%2C%20me%20gustar%C3%ADa%20consultar%20por%20un%20proyecto%20con%20Birth%20Studio." target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>
+<a class="b-portfolio-service" href="/corte-laser-talca.html">Ver acrílicos a medida y corte láser <span aria-hidden="true">→</span></a>
+</div>
+</div>
+
+<section class="b-project-carousel" id="proyectos-portada" aria-label="Proyectos de Birth Studio" aria-roledescription="carrusel">
+<div class="b-project-top">
+<p><span class="b-project-dot" aria-hidden="true"></span> Proyectos de nuestro taller</p>
+<div class="b-project-controls" hidden role="group" aria-label="Controles del carrusel">
+<button type="button" data-project-action="previous" aria-label="Proyecto anterior"><span aria-hidden="true">‹</span></button>
+<button type="button" data-project-action="toggle"><svg data-project-icon viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg><span data-project-play-label>Pausar</span></button>
+<button type="button" data-project-action="next" aria-label="Proyecto siguiente"><span aria-hidden="true">›</span></button>
+</div>
+</div>
+<div class="b-project-stage" id="galeria-portada">
+<figure class="b-project-card" data-slot="center" style="--project-focus:50% 6%">
+<img src="/assets/proyectos-portada/la-cumbre.webp" alt="Letrero negro de La Cumbre con luz perimetral sobre la fachada" width="980" height="1060" decoding="async" fetchpriority="high">
+<figcaption><span class="b-project-type">Letrero retroiluminado</span><strong>La Cumbre</strong></figcaption>
+</figure>
+<figure class="b-project-card b-project-card--full" data-slot="right" style="--project-focus:50% 46%">
+<img src="/assets/proyectos-portada/hotel-gamero.webp" alt="Placa dorada personalizada de Marcos Gamero House en el taller" width="651" height="869" decoding="async">
+<figcaption><span class="b-project-type">Placa personalizada</span><strong>Marcos Gamero House</strong></figcaption>
+</figure>
+<figure class="b-project-card b-project-card--full" data-slot="off" style="--project-focus:50% 70%">
+<img src="/assets/proyectos-portada/brados-letras.webp" alt="Letras luminosas de Brados encendidas durante la prueba de taller" width="1060" height="596" decoding="async">
+<figcaption><span class="b-project-type">Letras corpóreas luminosas</span><strong>Brados Chicken &amp; Wings</strong></figcaption>
+</figure>
+<figure class="b-project-card b-project-card--full" data-slot="off" style="--project-focus:46% 50%">
+<img src="/assets/proyectos-portada/tea-maule.webp" alt="Tótem instalado para el Centro de Especialidades TEA Maule" width="651" height="869" decoding="async">
+<figcaption><span class="b-project-type">Tótem publicitario</span><strong>Centro de Especialidades TEA Maule</strong></figcaption>
+</figure>
+<figure class="b-project-card b-project-card--full" data-slot="off" style="--project-focus:50% 40%">
+<img src="/assets/proyectos-portada/marcela-grabado.webp" alt="Paleta de madera grabada con el nombre Marcela y un motivo floral" width="651" height="869" decoding="async">
+<figcaption><span class="b-project-type">Grabado láser en madera</span><strong>Paleta personalizada</strong></figcaption>
+</figure>
+<figure class="b-project-card" data-slot="off" style="--project-focus:71% 44%">
+<img src="/assets/proyectos-portada/brados-circular.webp" alt="Letrero circular de Brados instalado en banderola" width="651" height="869" decoding="async">
+<figcaption><span class="b-project-type">Letrero circular</span><strong>Brados Chicken &amp; Wings</strong></figcaption>
+</figure>
+<figure class="b-project-card" data-slot="left" style="--project-focus:43% 43%">
+<img src="/assets/proyectos-portada/veterinaria.webp" alt="Letrero circular de Veterinaria 24 Horas sobre su fachada azul" width="651" height="869" decoding="async">
+<figcaption><span class="b-project-type">Letrero circular</span><strong>Veterinaria 24 Horas</strong></figcaption>
+</figure>
+</div>
+<div class="b-project-meta">
+<span data-project-count>01 / 07</span><a href="#monografias">Ver más proyectos <span aria-hidden="true">→</span></a>
+</div>
+<p class="sr-only" data-project-announcement aria-live="polite" aria-atomic="true"></p>
+</section>
 <div class="b-proof"><p><strong>Fabricación propia</strong>Taller en Talca</p><p><strong>Diseño e instalación</strong>Proyectos en la Región del Maule</p><p><strong>12 a 16 días hábiles</strong>Plazo de entrega de letreros</p></div>
 </div></section>
 <section class="b-section" id="capacidades" aria-labelledby="servicios-talca-title"><div class="b-wrap"><p class="b-eyebrow">Nuestros servicios</p><h2 class="b-heading" id="servicios-talca-title">Tu marca, bien representada en cada espacio.</h2><p class="b-lead">Soluciones para fachadas, oficinas, locales comerciales y sucursales. Elige un servicio para conocer las opciones y los trabajos realizados.</p><div class="b-services"><a class="b-service" href="/letreros-luminosos-talca.html"><div class="b-service__photo"><img src="/assets/fotos-web/CAJETIN-LUMINOSO.jpg" alt="Cajetín luminoso fabricado por Birth Studio" width="1280" height="960" loading="lazy" decoding="async"></div><div class="b-service__body"><h3>Letreros luminosos</h3><p>Cajetines, letras iluminadas y círculos para identificar tu empresa de día y de noche.</p><span class="b-service__link">Ver más información <span aria-hidden="true">→</span></span></div></a><a class="b-service" href="/letras-corporeas-3d-talca.html"><div class="b-service__photo"><img src="/assets/proyectos-corporativos/brados-fachada.jpg" alt="Letras corpóreas instaladas en Brados Chicken &amp; Wings" width="1280" height="960" loading="lazy" decoding="async"></div><div class="b-service__body"><h3>Letras corpóreas</h3><p>Tu nombre y tu logo en relieve, con o sin iluminación, para fachadas y recepciones.</p><span class="b-service__link">Ver más información <span aria-hidden="true">→</span></span></div></a><a class="b-service" href="/senaletica-talca.html"><div class="b-service__photo"><img src="/assets/proyectos-corporativos/grupo-montes-recepcion.jpg" alt="Logo de Grupo Montes en la recepción" width="1280" height="960" loading="lazy" decoding="async"></div><div class="b-service__body"><h3>Señalética para empresas</h3><p>Identifica oficinas, espacios de atención y sucursales con una imagen coherente.</p><span class="b-service__link">Ver más información <span aria-hidden="true">→</span></span></div></a></div><div class="b-more"><h3>También podemos ayudarte con</h3><div class="b-more__links">
@@ -682,26 +740,6 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
       event.preventDefault();
       event.stopPropagation();
     });
-  })();
-
-  // Mosaico del hero: cambia una foto al azar cada segundo (crossfade)
-  (function () {
-    var mosaic = document.querySelector('.hero-mosaic');
-    if (!mosaic) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var pool = ['LIVERPOOL.jpg','LETRACORPOREA.jpg','CAJETIN-LUMINOSO.jpg','2DEAZUCAR.jpg','BARBERIA.jpg','TOTTEM.jpg','PEDRAGON.jpg','PANAS.jpg','TOSTADURIA.jpg','OPEN.jpg','CIRCULO-LUMINOSO.jpg','ADHESIVO.jpg','BASTIDOR-KUMHO.jpg','LIVER.jpg','DRAGON.jpg','FYWACRILICO.jpg','LACUMBRE.jpg','SOS.jpg'];
-    var imgs = Array.prototype.slice.call(mosaic.querySelectorAll('img'));
-    if (!imgs.length) return;
-    setInterval(function () {
-      var cell = imgs[Math.floor(Math.random() * imgs.length)];
-      var next = 'assets/fotos-web/' + pool[Math.floor(Math.random() * pool.length)];
-      if (cell.getAttribute('src') && cell.getAttribute('src').indexOf(next) !== -1) return;
-      cell.style.opacity = '0';
-      setTimeout(function () {
-        cell.setAttribute('src', next);
-        cell.style.opacity = '';
-      }, 800);
-    }, 1000);
   })();
 
   // Formulario de visita → WhatsApp o Correo (Web3Forms)
