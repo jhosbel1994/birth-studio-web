@@ -105,3 +105,37 @@ body:not(.corporate-home)>footer{max-width:none;background:#18181b;color:#d4d4d8
 @media(max-width:767px){
   .corporate-home #whatsapp-float.is-gallery-visible:not(:focus-visible):not(.is-dragging){display:none!important}
 }
+
+/* Formulario de cotización: color de marca y grupos fáciles de escanear. */
+.corporate-home #visita-form.b-form{
+  --quote-red:#b11628;
+  border:1px solid #ddced1;
+  border-top:4px solid var(--quote-red);
+  border-radius:16px;
+  box-shadow:0 12px 36px rgba(52,29,34,.06);
+  scroll-margin-top:140px;
+  min-width:0;
+}
+#visita-form .b-form__intro{font-size:14px;color:#51505a;margin-bottom:22px}
+#visita-form .b-quote-step{min-width:0;margin:0;padding:12px 0 0;border:0}
+#visita-form .b-quote-step+.b-quote-step{margin-top:24px;border-top:1px solid #e6dade}
+#visita-form .b-quote-step legend{padding:0 9px 0 0;color:#252128;font-size:16px;font-weight:700}
+#visita-form .b-quote-step legend span{display:inline-grid;place-items:center;margin-right:6px;width:25px;height:25px;border-radius:50%;font-size:12px;background:#fbe8eb;color:#841326;vertical-align:middle}
+#visita-form .b-mode{margin:0;gap:6px;padding:5px;background:#fff2f4;border:1px solid #e6bcc4;border-radius:12px}
+#visita-form .b-mode button{padding:9px 5px;min-height:46px;border-radius:8px;background:#fff;color:#791325;font-weight:700}
+#visita-form .b-mode button:hover{background:#fae0e6}
+#visita-form .b-mode button[aria-pressed=true],#visita-form #v-submit{background:var(--quote-red);color:#fff}
+#visita-form #v-submit{border-radius:9px}
+#visita-form #v-submit:hover:not(:disabled){background:#8f1020}
+#visita-form .b-mode button:focus-visible,#visita-form #v-submit:focus-visible{outline:2px solid #851528;outline-offset:2px}
+#visita-form .b-field label{font-size:14px;color:#302b32}
+#visita-form .b-field :is(input,select,textarea){border-radius:8px;border-color:#848089;background:#fff;font-size:16px}
+#visita-form .b-field :is(input,textarea)::placeholder{color:#645e68;opacity:1}
+#visita-form .b-field :is(input,select,textarea):focus{outline:2px solid #9f1630;outline-offset:2px;border-color:#9f1630}
+#visita-form .b-field input[type=file]{font-size:14px}
+#visita-form .b-field input[type=file]::file-selector-button{background:#fbe8eb;color:#781527;padding:5px 8px;margin-right:6px;border:1px solid #cf8997;border-radius:5px;font:inherit;font-weight:600}
+#visita-form #campos-correo{margin:18px 0 0}
+@media(max-width:600px){
+  .corporate-home #visita-form.b-form{padding:18px;scroll-margin-top:100px}
+  #visita-form .b-fields{grid-template-columns:1fr}
+}
