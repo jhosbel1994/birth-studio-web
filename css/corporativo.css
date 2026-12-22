@@ -139,3 +139,14 @@ body:not(.corporate-home)>footer{max-width:none;background:#18181b;color:#d4d4d8
   .corporate-home #visita-form.b-form{padding:18px;scroll-margin-top:100px}
   #visita-form .b-fields{grid-template-columns:1fr}
 }
+
+/* Los cuatro servicios principales tienen la misma jerarquía. */
+@media(min-width:601px){
+  .corporate-home #capacidades .b-services{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .corporate-home #capacidades .b-service__photo{aspect-ratio:4/3;min-height:0}
+  .corporate-home #capacidades .b-more__links{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1080px){
+  .corporate-home #capacidades .b-services{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .corporate-home #capacidades .b-service__body{padding:20px}
+}
