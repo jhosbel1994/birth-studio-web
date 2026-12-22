@@ -684,13 +684,18 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
     var button = document.getElementById('whatsapp-float');
     if (!button) return;
 
-    // En pantallas pequeñas, deja libre el área de fotos y sus rótulos.
-    var gallery = document.getElementById('galeria-portada');
-    if (gallery && 'IntersectionObserver' in window) {
-      var galleryObserver = new IntersectionObserver(function (entries) {
-        button.classList.toggle('is-gallery-visible', entries[0].isIntersecting);
+    // En móvil, evita que el botón tape fotos o campos del formulario.
+    var protectedAreas = [document.getElementById('galeria-portada'), document.getElementById('visita-form')];
+    if ('IntersectionObserver' in window) {
+      var visibleAreas = new Set();
+      var areaObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) visibleAreas.add(entry.target);
+          else visibleAreas.delete(entry.target);
+        });
+        button.classList.toggle('is-gallery-visible', visibleAreas.size > 0);
       });
-      galleryObserver.observe(gallery);
+      protectedAreas.forEach(function (area) { if (area) areaObserver.observe(area); });
     }
 
     var active = false;
@@ -815,7 +820,7 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
       }
       var contactSection = document.getElementById('visita');
       contactSection.querySelector('h2').textContent = 'Pide tu cotización formal';
-      contactSection.querySelector('.b-lead').textContent = 'Completa tus datos y cuéntanos qué necesitas. Recibiremos tu solicitud por correo para preparar una cotización. Puedes adjuntar tu diseño o logo.';
+      contactSection.querySelector('.b-lead').textContent = 'Completa tus datos y cuéntanos qué necesitas. Elige si prefieres solicitar la cotización por correo o continuar por WhatsApp.';
 
       var showQuoteForm = function () { form.scrollIntoView({ behavior: 'instant', block: 'start' }); };
       requestAnimationFrame(showQuoteForm);
