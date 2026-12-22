@@ -391,7 +391,7 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
 </style>
 <!-- Widget del muro de Instagram (Behold.so) -->
 
-<link rel="stylesheet" href="/css/corporativo.css?v=revision-2">
+<link rel="stylesheet" href="/css/corporativo.css?v=revision-3">
 <script src="/js/medicion.js?v=revision-3" defer></script>
 <script src="/js/novedades-proceso.js?v=revision-5" defer></script>
 <link rel="stylesheet" href="/css/portada-proyectos.css?v=2">
@@ -684,6 +684,15 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
     var button = document.getElementById('whatsapp-float');
     if (!button) return;
 
+    // En pantallas pequeñas, deja libre el área de fotos y sus rótulos.
+    var gallery = document.getElementById('galeria-portada');
+    if (gallery && 'IntersectionObserver' in window) {
+      var galleryObserver = new IntersectionObserver(function (entries) {
+        button.classList.toggle('is-gallery-visible', entries[0].isIntersecting);
+      });
+      galleryObserver.observe(gallery);
+    }
+
     var active = false;
     var moved = false;
     var suppressClick = false;
@@ -772,7 +781,7 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
       error.hidden = true;
       alternative.hidden = true;
       var esCorreo = (m === 'correo');
-      camposCorreo.classList.toggle('hidden', !esCorreo);
+      camposCorreo.hidden = !esCorreo;
       if (emailInput) { emailInput.required = esCorreo; emailInput.disabled = !esCorreo; }
       if (logo) logo.disabled = !esCorreo;
       btnWa.classList.toggle('bg-primary', !esCorreo);
