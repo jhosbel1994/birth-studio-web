@@ -106,8 +106,27 @@
     setPlaying(false);
     move(button.dataset.projectAction === 'next' ? 1 : -1,true);
   });
-  stage.addEventListener('pointerenter', e => { if (e.pointerType==='mouse') { hovering=true; sync(); } });
-  stage.addEventListener('pointerleave', e => { if (e.pointerType==='mouse') { hovering=false; sync(); } });
+  function setHovering(value) {
+    if (hovering === value) return;
+    hovering = value;
+    sync();
+  }
+
+  // Al abrir un enlace de ancla, la galería puede quedar debajo de un
+  // cursor inmóvil. Solo un movimiento del mouse sobre una tarjeta pausa.
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const overCard = cards.some(card => {
+      if (card.dataset.slot === 'off' && !card.hasAttribute('data-moving')) return false;
+      const rect = card.getBoundingClientRect();
+      return e.clientX >= rect.left && e.clientX <= rect.right &&
+             e.clientY >= rect.top && e.clientY <= rect.bottom;
+    });
+    setHovering(overCard);
+  });
+  stage.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse') setHovering(false);
+  });
   stage.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' || touch || !e.isPrimary) return;
     touch = {id:e.pointerId,x:e.clientX,y:e.clientY};
