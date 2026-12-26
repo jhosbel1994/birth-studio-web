@@ -1,9 +1,27 @@
 (function () {
   'use strict';
   const holiday = document.getElementById('saludo-navidad');
-  const now = Date.now();
-  if (holiday && now >= Date.parse('2026-12-20T00:00:00-03:00') &&
-      now < Date.parse('2026-12-27T00:00:00-03:00')) holiday.hidden = false;
+  if (holiday) {
+    function updateHoliday() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: holiday.dataset.timezone,
+          month: 'numeric', day: 'numeric'
+        }).formatToParts(new Date());
+        const month = Number(parts.find(part => part.type === 'month').value);
+        const day = Number(parts.find(part => part.type === 'day').value);
+        holiday.hidden = !(month === Number(holiday.dataset.month) &&
+          day >= Number(holiday.dataset.startDay) && day <= Number(holiday.dataset.endDay));
+      } catch (_) {
+        // Fail closed if the timezone or date configuration is invalid.
+        holiday.hidden = true;
+      }
+    }
+    updateHoliday();
+    document.addEventListener('visibilitychange', updateHoliday);
+    // Recheck if a tab remains open across midnight in Chile.
+    window.setInterval(updateHoliday, 60000);
+  }
 
   const carousel = document.getElementById('proyectos-portada');
   if (!carousel) return;
