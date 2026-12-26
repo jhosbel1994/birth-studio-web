@@ -150,3 +150,6 @@ body:not(.corporate-home)>footer{max-width:none;background:#18181b;color:#d4d4d8
   .corporate-home #capacidades .b-services{grid-template-columns:repeat(4,minmax(0,1fr))}
   .corporate-home #capacidades .b-service__body{padding:20px}
 }
+
+/* Seis familias de servicios, en dos filas equilibradas. */
+@media(min-width:1080px){.corporate-home #capacidades .b-services{grid-template-columns:repeat(3,minmax(0,1fr))}.corporate-home #capacidades .b-service__body{padding:24px}}

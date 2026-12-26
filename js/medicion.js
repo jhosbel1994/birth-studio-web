@@ -1,14 +1,14 @@
 /* Medición de Birth: solo páginas públicas, previa aceptación. */
 (function () {
   'use strict';
-  var publicPaths = ["/","/letreros-publicitarios-talca.html","/letreros-luminosos-talca.html","/diseno-grafico-talca.html","/letras-corporeas-3d-talca.html","/paginas-web-talca.html","/proyectos-letreros-talca.html","/senaletica-talca.html","/proyecto-totem-luminoso-talca.html","/corte-laser-talca.html"];
+  var publicPaths = ["/","/letreros-publicitarios-talca.html","/letreros-luminosos-talca.html","/diseno-grafico-talca.html","/letras-corporeas-3d-talca.html","/paginas-web-talca.html","/proyectos-letreros-talca.html","/senaletica-talca.html","/proyecto-totem-luminoso-talca.html","/corte-laser-talca.html","/impresion-digital-talca.html","/impresion-lonas-pvc-talca.html","/acrilicos-personalizados-talca.html","/stickers-personalizados-talca.html","/vinilos-adhesivos-talca.html","/microperforados-talca.html","/palomas-publicitarias-talca.html","/bastidores-publicitarios-talca.html","/cajas-luminosas-talca.html","/pendones-publicitarios-talca.html"];
   if (location.hostname !== 'www.bspublicidad.cl' || publicPaths.indexOf(location.pathname) === -1 || window.birthTrack) return;
 
   var measurementId = 'G-LDEJJ4NJ9J';
   var preferenceKey = 'birth_analytics_consent';
   var disableKey = 'ga-disable-' + measurementId;
   var pageLocation = location.origin + location.pathname;
-  var services = ['Letreros luminosos', 'Cajetín Luminoso LED', 'Letras Corpóreas 3D', 'Señalética corporativa', 'Acrílicos de puerta y pared', 'Corte y grabado láser', 'Letreros publicitarios', 'Diseño gráfico', 'Página Web', 'Vinilos y Vitrinas', 'Bastidor Publicitario', 'Acrílico 360°', 'Gran Formato / Rotulación', 'Otro / No estoy seguro'];
+  var services = ['Letreros luminosos', 'Cajetín Luminoso LED', 'Letras Corpóreas 3D', 'Señalética corporativa', 'Acrílicos de puerta y pared', 'Corte y grabado láser', 'Letreros publicitarios', 'Diseño gráfico', 'Página Web', 'Vinilos y Vitrinas', 'Bastidor Publicitario', 'Acrílico 360°', 'Gran Formato / Rotulación', 'Otro / No estoy seguro', 'Impresión de lonas', 'Stickers personalizados', 'Microperforados', 'Palomas publicitarias', 'Pendones publicitarios'];
   var events = { whatsapp_click: 'whatsapp_click', quote_start: 'quote_start', quote_email_success: 'generate_lead' };
   var choice = '';
   var loaded = false;
