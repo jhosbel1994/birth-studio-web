@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard'
 import Cotizador from './pages/CotizadorProtegido'
 import CosteoLetras from './pages/CosteoLetras'
 import Clientes from './pages/Clientes'
+import TarifarioTaller from './pages/TarifarioTaller'
 import Cotizaciones from './pages/Cotizaciones'
 import Contratos from './pages/Contratos'
 import Gastos from './pages/Gastos'
@@ -39,6 +40,7 @@ export default function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="cotizador" element={<Cotizador />} />
+        <Route path="tarifario" element={<TarifarioTaller />} />
         <Route path="corte" element={
           <Suspense fallback={<p className="p-6 font-dm text-sm">Cargando Corte...</p>}>
             <Corte />

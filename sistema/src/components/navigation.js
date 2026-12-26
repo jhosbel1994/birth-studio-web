@@ -1,9 +1,10 @@
-import { LayoutDashboard, Calculator, Shapes, Users, FileText, ScrollText, Wallet, Boxes, Truck, Image, Box, Frame, Scissors } from 'lucide-react'
+import { LayoutDashboard, Calculator, Shapes, Users, FileText, ScrollText, Wallet, Boxes, Truck, Image, Box, Frame, Scissors, ClipboardList } from 'lucide-react'
 
 export const NAV_GROUPS = [
   { label: 'Operación', links: [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Inicio' },
     { to: '/cotizador', icon: Calculator, label: 'Cotizador' },
+    { to: '/tarifario', icon: ClipboardList, label: 'Tarifario taller' },
     { to: '/cotizaciones', icon: FileText, label: 'Cotizaciones' },
     { to: '/costeo-letras', icon: Shapes, label: 'Costeo de letras' },
     { to: '/corte', icon: Scissors, label: 'Corte' },
