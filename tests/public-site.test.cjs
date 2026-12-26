@@ -28,7 +28,7 @@ for (const file of files) test(file + ' — identidad, SEO local y contacto', ()
     assert.ok(u.searchParams.get('text')?.includes('bspublicidad.cl'));
   }
   assert.doesNotMatch(html, /href="\/?cotizador(?:\/|")/);
-  assert.doesNotMatch(html, /Birth Studio Publicidad SpA|@bsd\.cl/);
+  assert.doesNotMatch(html, /Birth Studio Publicidad SpA|@bsd\.cl|@bsp\.cl|instagram\.com\/bsp\.cl/);
   let businesses=0;
   for (const [,json] of html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/g)) {
     walk(JSON.parse(json), value => {
