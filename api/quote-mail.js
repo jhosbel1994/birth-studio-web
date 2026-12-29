@@ -1,28 +1,6 @@
 'use strict'
-const {from,check,email,hash,endpoint,limit,doc,authorize,getAdminDb}=require('../server/mail.cjs')
-const configured=()=>['ZOHO_CLIENT_ID','ZOHO_CLIENT_SECRET','ZOHO_REFRESH_TOKEN'].every(k=>process.env[k])&&/^\d{5,25}$/.test(process.env.ZOHO_ACCOUNT_ID||'')
-async function prepare(bytes,number){
- const {ZOHO_CLIENT_ID:client_id,ZOHO_CLIENT_SECRET:client_secret,ZOHO_REFRESH_TOKEN:refresh_token,ZOHO_ACCOUNT_ID:id}=process.env
- async function post(url,body,headers){
-  const r=await fetch(url,{method:'POST',body,headers,redirect:'error',signal:AbortSignal.timeout(12000)})
-  check(r.ok,502,'provider')
-  const json=await r.json()
-  check(!json.error&&(!json.status||Number(json.status.code)===200),502,'provider')
-  return json
- }
- const token=await post('https://accounts.zoho.com/oauth/v2/token',new URLSearchParams({client_id,client_secret,refresh_token,grant_type:'refresh_token'}))
- check(token.access_token,502,'oauth')
- const Authorization='Zoho-oauthtoken '+token.access_token
- const url='https://mail.zoho.com/api/accounts/'+id+'/messages'
- const {data}=await post(url+'/attachments?isInline=false&fileName=Cotizacion_'+number+'.pdf',bytes,{Authorization,'Content-Type':'application/octet-stream'})
- const {storeName,attachmentName,attachmentPath}=Array.isArray(data)?data[0]:data
- check(storeName&&attachmentPath&&attachmentName,502,'upload')
- return async({to,subject,body})=>{
-  const result=await post(url,JSON.stringify({fromAddress:from,toAddress:to,subject,content:body,mailFormat:'plaintext',attachments:[{storeName,attachmentName,attachmentPath}]}),{Authorization,'Content-Type':'application/json'})
-  check(result.data?.messageId,502,'unknown')
-  return String(result.data.messageId)
- }
-}
+const {check,email,hash,endpoint,limit,doc,authorize,getAdminDb}=require('../server/mail.cjs')
+const {configured,prepare}=require('../server/zoho.cjs')
 module.exports=endpoint(async(req,b)=>{
  const uid=await authorize(req)
  if(b.action==='status')return {ready:configured()}
@@ -54,7 +32,7 @@ module.exports=endpoint(async(req,b)=>{
  }
  if(await db.runTransaction(state))return {success:true,replay:true}
  await limit(db,'quote:'+uid,30)
- const send=await prepare(bytes,number)
+ const send=await prepare(bytes,'Cotizacion_'+number+'.pdf')
  if(await db.runTransaction(async tx=>{
   if(await state(tx))return true
   tx.create(op,{id,number,uid,createdAt:new Date(),pdfHash:hash(bytes)})

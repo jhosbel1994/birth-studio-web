@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const req=require('module').createRequire(require('path').resolve(__dirname,'../package.json'))
 const records=new Map()
-let counts={smtp:0,zoho:0},auth=true,fail=false,mail,upload,queue=Promise.resolve()
+let counts={tokens:0,zoho:0},auth=true,fail=false,mail,upload,queue=Promise.resolve()
 const ref=id=>({id,get:async()=>({exists:records.has(id),data:()=>records.get(id)}),update:async x=>records.set(id,{...records.get(id),...x})})
 function transaction(){
  const ops=[]
@@ -21,17 +21,17 @@ const call=async(handler,body)=>{let res={setHeader(){},status(code){this.code=c
 const code=async(h,body,n)=>{let [s,d]=await call(h,body);assert.equal(s,n,JSON.stringify([s,d,n]))}
 global.fetch=async(url,opt)=>{
  let data
- if(url.includes('oauth/v2/token'))return {ok:true,json:async()=>({access_token:'mock'})}
+ if(url.includes('oauth/v2/token')){counts.tokens++;return {ok:true,json:async()=>({access_token:'mock',expires_in:3600})}}
  if(url.includes('/attachments?')){upload=opt.body;data={storeName:'store',attachmentName:'demo.pdf',attachmentPath:'/demo'}}
  else{mail=JSON.parse(opt.body);counts.zoho++;if(fail)throw Error('ambiguous');data={messageId:'mock'}}
  return {ok:true,json:async()=>({data,status:{code:200}})}
 }
-req('nodemailer').createTransport=()=>({sendMail:async m=>{counts.smtp++;mail=m;return {accepted:[lib.from]}}})
+
 require('node:test')('Zoho mail with synthetic credentials, Firestore and transports',async()=>{
  auth=false;await code(quote,b,401);auth=true
  delete process.env.ZOHO_REFRESH_TOKEN
  assert.equal((await call(quote,{action:'status'}))[1].ready,false)
- Object.assign(process.env,{ZOHO_CLIENT_ID:'mock',ZOHO_CLIENT_SECRET:'mock',ZOHO_REFRESH_TOKEN:'mock',ZOHO_ACCOUNT_ID:'123456789',ZOHO_WEB_APP_PASSWORD:'mock',ZOHO_WEB_HOST:'smtp.zoho.com'})
+ Object.assign(process.env,{ZOHO_CLIENT_ID:'mock',ZOHO_CLIENT_SECRET:'mock',ZOHO_REFRESH_TOKEN:'mock',ZOHO_ACCOUNT_ID:'123456789'})
  await code(quote,{...b,to:'fake@example.invalid'},409)
  await code(quote,{...b,subject:'A\r\nB'},400)
  await code(quote,{...b,number:'1234'},422)
@@ -47,22 +47,26 @@ require('node:test')('Zoho mail with synthetic credentials, Firestore and transp
  fail=true;b={...b,revision:at}
  await code(quote,b,409);await code(quote,b,409);assert.equal(counts.zoho,2);assert.equal(records.get('cotizaciones/fake1').enviadaAt,at)
  console.log('PASS quote: authentication, stale, recipient, header, PDF, size, bytes, duplicate, history, ambiguous')
- let form={id:crypto.randomUUID(),action:'submit',fields:{Nombre:'Demo',WhatsApp:'+56911112222','Correo del cliente':b.to,'Tipo de proyecto':'Aviso',comuna:'Talca',Comentarios:'demo'}}
+ assert.equal(counts.tokens,1);fail=false
+ let form={id:crypto.randomUUID(),action:'submit',fields:{Nombre:'Demo',WhatsApp:'+56911112222','Correo del cliente':b.to,'Tipo de proyecto':'Aviso',comuna:'Talca',Comentarios:'<img src=x> & demo'}}
  await code(web,{...form,fields:{...form.fields,to:'other@example.invalid'}},400)
  await code(web,{...form,file:'QQ=='},422)
  await code(web,{...form,website:'spam'},400)
+ await code(web,{...form,fields:{...form.fields,['Correo del cliente']:'x%0d%0a@example.invalid'}},400)
  await code(web,{...form,to:'other@example.invalid'},200)
- assert.equal(mail.to,lib.from);assert.equal(mail.replyTo,b.to);assert.equal(mail.from.address,lib.from)
- await code(web,form,200);assert.equal(counts.smtp,1)
+ assert.equal(mail.toAddress,lib.from);assert.equal(mail.fromAddress,lib.from);assert.equal(mail.mailFormat,'html')
+ assert.ok(mail.content.includes('mailto:'+b.to)&&mail.content.includes('Responder al cliente')&&mail.content.includes('&lt;img src=x&gt;')&&!mail.content.includes('<img')&&!mail.attachments)
+ await code(web,form,200);assert.equal(counts.zoho,3)
  let file=Buffer.alloc(5000000);file.write('ffd8ff','hex');file.write('ffd9',4999998,'hex')
  form.id=crypto.randomUUID()
+ await code(web,{id:form.id,action:'stage',file:file.subarray(0,2100000).toString('base64')},200)
  await code(web,{id:form.id,action:'stage',file:file.subarray(0,2100000).toString('base64')},200)
  const chunks=[...records].filter(([k])=>k.startsWith('mailServer/v1/birthMailOperations/part-'))
  assert.equal(chunks.length,3)
  assert.ok(chunks.every(([,v])=>v.expiresAt.toMillis()>Date.now()))
  await code(web,{...form,staged:true,file:file.subarray(2100000).toString('base64')},200)
- assert.ok(mail.attachments[0].content.equals(file));assert.equal(counts.smtp,2)
- for(let i=0;i<10;i++)await call(web,form)
+ assert.ok(upload.equals(file));assert.equal(counts.zoho,4);assert.equal(counts.tokens,1)
+ for(let i=0;i<8;i++)await call(web,form)
  await code(web,form,429)
  const prefix='mailServer/v1/birthMailOperations/'
  const ops=[...records].filter(([key])=>key.startsWith('mailServer/'))
@@ -71,5 +75,12 @@ require('node:test')('Zoho mail with synthetic credentials, Firestore and transp
   assert.ok(key.startsWith(prefix))
   assert.equal('expiresAt' in v,key.startsWith(prefix+'rate-'))
  }
- console.log('PASS public: forced recipient, replyTo, spam, dedup, 5MB, exact attachment, rate')
+ const realNow=Date.now
+ try{
+  Date.now=()=>realNow()+3600001
+  const {prepare}=req('./server/zoho.cjs')
+  await Promise.all([prepare(),prepare(),prepare()])
+  assert.equal(counts.tokens,2)
+ }finally{Date.now=realNow}
+ console.log('PASS public: forced recipient, mailto, spam, dedup, 5MB, exact attachment, rate')
 })

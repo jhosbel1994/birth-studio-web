@@ -1009,7 +1009,11 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
         fd.forEach(function(value,key) {
           if (['access_key','subject','from_name','replyto','attachment','Contactar por WhatsApp (1 clic)'].indexOf(key) < 0) fields[key] = value;
         });
-        var id = crypto.randomUUID();
+        var signature = JSON.stringify([fields, attachment && [attachment.name,attachment.size,attachment.lastModified]]);
+        if (!form.pendingQuote || form.pendingQuote.signature !== signature) {
+          form.pendingQuote = {signature:signature,id:crypto.randomUUID()};
+        }
+        var id = form.pendingQuote.id;
         async function encoded(blob) {
           var bytes = new Uint8Array(await blob.arrayBuffer()), result = '';
           for (var k=0;k<bytes.length;k+=16384) result += String.fromCharCode.apply(null, bytes.subarray(k,k+16384));
@@ -1027,6 +1031,7 @@ a[href*="wa.me"]:not(.whatsapp-float):hover{background:#b90000;border-color:#b90
         })
         .then(function (data) {
           if (!data || data.success !== true) throw new Error('No confirmation from form provider');
+          form.pendingQuote = null;
           if (window.birthTrack) window.birthTrack('quote_email_success', service);
           form.reset();
           okMsg.classList.remove('hidden');
