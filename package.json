@@ -6,6 +6,7 @@
     "test:api": "node --test tests/*.test.cjs"
   },
   "dependencies": {
-    "@google-cloud/firestore": "9.2.0"
+    "@google-cloud/firestore": "9.2.0",
+    "firebase-admin": "14.7.0"
   }
 }

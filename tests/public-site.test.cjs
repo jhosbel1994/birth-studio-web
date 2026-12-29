@@ -75,7 +75,7 @@ function createQuoteHarness() {
     document:{getElementById:el,readyState:'complete'},
     window:{location:{search:''},open:url=>opened.push(url),birthTrack:(event,service)=>tracked.push([event,service])},
     URLSearchParams, FormData, AbortController, setTimeout, clearTimeout,
-    fetch:async (url,req)=>{requests.push([url,req.body]);return {ok:response==='success',json:async()=>({success:response==='success'})}},
+    fetch:async (url,req)=>{if(url==="/api/web-mail"&&JSON.parse(req.body).action==="status")return {ok:true,json:async()=>({ready:false})};requests.push([url,req.body]);return {ok:response==='success',json:async()=>({success:response==='success'})}},
   };
   vm.runInNewContext(quoteCode,ctx);
   return {el,requests,opened,tracked,fail:()=>response='fail'};

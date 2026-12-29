@@ -1,3 +1,4 @@
+import { revisarCorreo } from './CotizadorProtegido'
 import { useState, useEffect, useRef } from 'react'
 import {
   saveCotizacion, deleteCotizaciones, saveCliente,
@@ -13,7 +14,7 @@ import QRCode from 'qrcode'
 import { generarCotizacionPDF } from '../utils/pdf'
 import NombreCliente from '../components/NombreCliente'
 import { opcionCliente, datosClienteCotizacion } from '../utils/clienteIdentidad'
-import { enviarCotizacionEmailJS, abrirGmailCompose, buildWhatsAppUrl, buildDatosBancariosWhatsAppUrl, formatEmailJSError, buildSeguimientoWhatsAppUrl, buildSeguimientoGmailUrl } from '../utils/email'
+import { buildWhatsAppUrl, buildDatosBancariosWhatsAppUrl, buildSeguimientoWhatsAppUrl, buildSeguimientoGmailUrl } from '../utils/email'
 import { CATEGORIAS, PRODUCTOS } from '../data/productos'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AdjuntarPrototipo from '../components/AdjuntarPrototipo'
@@ -1527,25 +1528,9 @@ export default function Cotizaciones() {
   const registrarEnvio = async (cot) => saveCotizacion(markQuoteSent(cot))
 
   const handleEnviarEmail = async (cot) => {
-    const cliente = clienteLocal(cot.clienteId)
-    const email = cliente?.correo || prompt('Email del cliente:')
-    if (!email) return
     setMenuAbierto(null)
-    setEnvioEstado({ tipo: 'enviando', mensaje: `Enviando cotización #${cot.numero} por correo...` })
-    try {
-      await enviarCotizacionEmailJS(cot, cliente, email)
-    } catch (err) {
-      abrirGmailCompose(cot, cliente, email)
-      setEnvioEstado({ tipo: 'error', mensaje: `EmailJS falló: ${formatEmailJSError(err)}. Abrí Gmail con el correo listo.` })
-      return
-    }
-    try {
-      await registrarEnvio(cot)
-      setEnvioEstado({ tipo: 'ok', mensaje: `Correo enviado a ${email}. Vigencia de ${cot.validez || 15} días iniciada.` })
-      setTimeout(() => setEnvioEstado(null), 3000)
-    } catch (err) {
-      setEnvioEstado({ tipo: 'error', mensaje: `El correo se envió, pero no se pudo registrar su vigencia: ${err?.message || 'error desconocido'}` })
-    }
+    try { await revisarCorreo(cot, clienteLocal(cot.clienteId), generarCotizacionPDF) }
+    catch { setEnvioEstado({tipo:'error',mensaje:'Correo no disponible. Usa Descargar PDF.'}) }
   }
 
   const handleEnviarWhatsApp = async (cot) => {
