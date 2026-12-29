@@ -1,4 +1,5 @@
 {
+  "crons": [{ "path": "/api/mail-cleanup", "schedule": "0 7 * * *" }],
   "cleanUrls": false,
   "trailingSlash": false,
   "redirects": [

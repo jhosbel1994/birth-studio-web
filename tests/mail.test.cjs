@@ -2,10 +2,10 @@ const assert=require('node:assert/strict')
 const req=require('module').createRequire(require('path').resolve(__dirname,'../package.json'))
 const records=new Map()
 let counts={tokens:0,zoho:0},auth=true,fail=false,mail,upload,queue=Promise.resolve()
-const ref=id=>({id,get:async()=>({exists:records.has(id),data:()=>records.get(id)}),update:async x=>records.set(id,{...records.get(id),...x})})
+const ref=id=>({id,get:async()=>({exists:records.has(id),updateTime:1,data:()=>records.get(id)}),update:async x=>records.set(id,{...records.get(id),...x})})
 function transaction(){
  const ops=[]
- return {get:r=>r.get(),set:(r,x)=>ops.push(()=>records.set(r.id,x)),update:(r,x)=>ops.push(()=>r.update(x)),create:(r,x)=>{if(records.has(r.id))throw Error('exists');if(x.expiresAt)x.expiresAt={toMillis:()=>Date.now()+10000};ops.push(()=>records.set(r.id,x))},delete:r=>ops.push(()=>records.delete(r.id)),commit:()=>ops.forEach(f=>f())}
+ return {get:r=>r.get(),set:(r,x)=>ops.push(()=>records.set(r.id,x)),update:(r,x)=>ops.push(()=>r.update(x)),create:(r,x)=>{if(records.has(r.id))throw Error('exists');if(x.expiresAt)x.expiresAt={toMillis:()=>Date.now()+10000};ops.push(()=>records.set(r.id,x))},delete:r=>ops.push(()=>records.delete(r.id)),commit:async()=>ops.forEach(f=>f())}
 }
 const db={collection:c=>({doc:k=>ref(c+'/'+k)}),doc:ref,getAll:(...r)=>Promise.all(r.map(x=>x.get())),batch:transaction,runTransaction:fn=>{
  const work=queue.then(async()=>{let t=transaction(),res=await fn(t);t.commit();return res});queue=work.catch(()=>{});return work}}
@@ -13,6 +13,7 @@ const lib=req('./server/mail.cjs')
 lib.getAdminDb=()=>db
 const verify=lib.authorize
 lib.authorize=async r=>auth?'test':verify(r)
+req('./server/mail-cleanup.cjs').opportunistic=async()=>{}
 const quote=req('./api/quote-mail.js'),web=req('./api/web-mail.js')
 let b={id:'fake1',action:'confirm',number:'09991',to:'demo@example.invalid',total:1190,revision:'test',subject:'Demo',body:'Test',pdf:Buffer.from('%PDF-1.3\n/Producer (jsPDF)\n(#09991) Tj\n($1.190) Tj\n/OpenAction [3 0 R /FitH null]\n%%EOF').toString('base64')}
 records.set('cotizaciones/fake1',{numero:b.number,total:b.total,updatedAt:b.revision,clienteId:'demo'})
@@ -66,7 +67,11 @@ require('node:test')('Zoho mail with synthetic credentials, Firestore and transp
  assert.ok(chunks.every(([,v])=>v.expiresAt.toMillis()>Date.now()))
  await code(web,{...form,staged:true,file:file.subarray(2100000).toString('base64')},200)
  assert.ok(upload.equals(file));assert.equal(counts.zoho,4);assert.equal(counts.tokens,1)
- for(let i=0;i<8;i++)await call(web,form)
+ form.id=crypto.randomUUID()
+ await code(web,{id:form.id,action:'stage',file:file.subarray(0,2100000).toString('base64')},200)
+ await code(web,{...form,staged:true,file:Buffer.alloc(2900001).toString('base64')},413)
+ assert.equal([...records.keys()].filter(k=>k.startsWith('mailServer/v1/birthMailOperations/part-')).length,0)
+ for(let i=0;i<6;i++)await call(web,form)
  await code(web,form,429)
  const prefix='mailServer/v1/birthMailOperations/'
  const ops=[...records].filter(([key])=>key.startsWith('mailServer/'))

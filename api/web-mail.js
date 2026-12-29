@@ -24,8 +24,9 @@ module.exports=endpoint(async(req,b)=>{
  check(!b.website&&['stage','submit'].includes(b.action)&&/^[a-f0-9-]{36}$/.test(b.id))
  const ip=req.headers['x-vercel-forwarded-for']||req.socket.remoteAddress
  const db=getAdminDb()
+ await limit(db,'web:total',72)
  await limit(db,'web:'+ip,16)
- await limit(db,'web:total',200)
+ await require('../server/mail-cleanup.cjs').opportunistic(db)
  const key=hash('web:'+b.id)
  const ref=doc(db,'web-'+key)
  const parts=[0,1,2].map(i=>doc(db,'part-'+key+i))
@@ -34,6 +35,7 @@ module.exports=endpoint(async(req,b)=>{
  // Vercel limits request bodies to 4.5 MB. Only stage the excess, never the contact form.
  if(b.action==='stage'){
   check(bytes.length===2100000)
+  await limit(db,'web:large',8)
   const prior=(await ref.get()).data()
   if(prior?.sent)return {staged:true}
   check(!prior,409)
@@ -42,7 +44,7 @@ module.exports=endpoint(async(req,b)=>{
    check(existing.every((c,i)=>c.exists&&c.data().bytes.equals(bytes.subarray(i*700000,(i+1)*700000))),409)
    if(existing.every(c=>c.data().expiresAt.toMillis()>Date.now()))return {staged:true}
    const expired=db.batch()
-   parts.forEach(p=>expired.delete(p))
+   parts.forEach((p,i)=>expired.delete(p,{lastUpdateTime:existing[i].updateTime}))
    await expired.commit()
   }
   const batch=db.batch()
@@ -50,6 +52,8 @@ module.exports=endpoint(async(req,b)=>{
   await batch.commit()
   return {staged:true}
  }
+ let pending
+ try{
  check(b.fields&&Object.keys(b.fields).every(k=>fields.includes(k)))
  const f=b.fields,replyTo=f['Correo del cliente']
  check(typeof f.Nombre==='string'&&typeof f['Tipo de proyecto']==='string'&&typeof f.WhatsApp==='string'&&f.comuna?.trim()&&f.Comentarios?.trim())
@@ -61,6 +65,7 @@ module.exports=endpoint(async(req,b)=>{
  let file=bytes
  if(b.staged){
   const chunks=await db.getAll(...parts)
+  pending=chunks
   check(chunks.every(c=>c.exists&&c.data().expiresAt.toMillis()>Date.now()),410)
   file=Buffer.concat([...chunks.map(c=>c.data().bytes),bytes])
  }
@@ -83,9 +88,19 @@ module.exports=endpoint(async(req,b)=>{
  const send=await prepare(file,filename)
  const batch=db.batch()
  batch.create(ref,{createdAt:new Date()})
- if(b.staged)parts.forEach(p=>batch.delete(p))
+ if(b.staged)parts.forEach((p,i)=>batch.delete(p,{lastUpdateTime:pending[i].updateTime}))
  await batch.commit()
+ pending=null
  const messageId=await send({to:from,subject:'Solicitud web — '+f.Nombre+' ('+f['Tipo de proyecto']+')',body},'html')
  await ref.update({sent:true,messageId})
  return {success:true}
+ }finally{
+  if(pending){
+   const cleanup=db.batch()
+   pending.forEach((c,i)=>{
+    if(c.exists&&c.updateTime&&c.data().expiresAt?.toMillis?.())cleanup.delete(parts[i],{lastUpdateTime:c.updateTime})
+   })
+   await cleanup.commit().catch(()=>console.warn('Mail fragments deferred'))
+  }
+ }
 })
