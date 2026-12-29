@@ -5,6 +5,7 @@ export const NAV_GROUPS = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Inicio' },
     { to: '/cotizador', icon: Calculator, label: 'Cotizador' },
     { to: '/cotizaciones', icon: FileText, label: 'Cotizaciones' },
+    { to: '/facturacion', icon: FileText, label: 'Facturación' },
     { to: '/costeo-letras', icon: Shapes, label: 'Costeo de letras' },
     { to: '/corte', icon: Scissors, label: 'Corte' },
   ] },

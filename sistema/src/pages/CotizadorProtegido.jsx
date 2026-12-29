@@ -1,3 +1,4 @@
+import {jsPDF} from 'jspdf'
 import * as React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -101,3 +102,32 @@ export async function revisarCorreo(cot,cliente,pdf){
     hash,descomprimir,importar,activo:uid=>auth.currentUser?.uid===uid})
   return Vista(cot,cliente,pdf,usuario)
 }
+
+function factory23(M,o,Qr,_t,hH,b6,vW,xW){
+ return function BirthDraft23(){
+ const [state,set]=M.useState(null)
+ const [local,setLocal]=M.useState('')
+ M.useEffect(()=>{
+ let active=true
+ const user=Qr.currentUser
+ const alive=id=>active&&Qr.currentUser?.uid===id
+ hH({config:{"version":"v23-32568f465549","sha256":"32568f465549e1e7867c8fe874728a613a8cc2783b73b46d2ff61202179cb45b"},usuario:user,obtener:async(v,u)=>{
+ const r=await fetch('/api/billing-preview',{headers:{Authorization:'Bearer '+await u.getIdToken()},cache:'no-store'})
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ if(!data.gzip&&!local&&data.local===true){if(active)set({local:true});throw Error('local')}
+ return data.gzip||local
+ },hash:b6,descomprimir:vW,importar:xW,activo:alive}).then(mod=>{if(active)set(mod)}).catch(e=>{if(active&&e.message!=='local')set({})})
+ return ()=>{active=false}
+ },[local])
+ if(state?.local)return o.jsxs('label',{children:['Revisión privada · selecciona Birth-v23.gz de tu Biblioteca. Se verifica en este dispositivo sin subirlo.',o.jsx('input',{type:'file',accept:'.gz',onChange:async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ if(file.size!==7693)return set({})
+ set(null)
+ setLocal(btoa(String.fromCharCode(...new Uint8Array(await file.arrayBuffer()))))
+ }})]})
+ return state?.Vista?o.jsxs(M.Fragment,{children:[o.jsx('style',{children:state.css}),o.jsx(state.Vista,{PDF:_t})]}):o.jsx('p',{children:state?'Vista privada no disponible. Revisa la sesión del equipo.':'Cargando…'})
+ }
+}
+export const BirthDraft23=factory23(React,jsx,auth,jsPDF,prepararRuntime,hash,descomprimir,importar)
