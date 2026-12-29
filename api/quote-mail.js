@@ -1,5 +1,6 @@
 'use strict'
 const {check,email,hash,endpoint,limit,doc,authorize,getAdminDb}=require('../server/mail.cjs')
+const {quoteEmail}=require('../server/quote-email.cjs')
 const {configured,prepare}=require('../server/zoho.cjs')
 module.exports=endpoint(async(req,b)=>{
  const uid=await authorize(req)
@@ -39,7 +40,7 @@ module.exports=endpoint(async(req,b)=>{
   return false
  }))return {success:true,replay:true}
  try{
-  const messageId=await send(b)
+  const messageId=await send({...b,body:quoteEmail(number,body)},'html')
   const now=new Date().toISOString()
   await db.runTransaction(async tx=>{
    const q=(await tx.get(quote)).data()
