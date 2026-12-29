@@ -20,7 +20,7 @@ function endpoint(action){
   }
  }
 }
-function doc(db,id){return db.doc('mailServer/v1/operations/'+id)}
+function doc(db,id){return db.doc('mailServer/v1/birthMailOperations/'+id)}
 async function limit(db,key,max){
  const hour=Math.floor(Date.now()/3600000)
  const ref=doc(db,'rate-'+hash(key+':'+hour))

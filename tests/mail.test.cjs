@@ -57,9 +57,19 @@ require('node:test')('Zoho mail with synthetic credentials, Firestore and transp
  let file=Buffer.alloc(5000000);file.write('ffd8ff','hex');file.write('ffd9',4999998,'hex')
  form.id=crypto.randomUUID()
  await code(web,{id:form.id,action:'stage',file:file.subarray(0,2100000).toString('base64')},200)
+ const chunks=[...records].filter(([k])=>k.startsWith('mailServer/v1/birthMailOperations/part-'))
+ assert.equal(chunks.length,3)
+ assert.ok(chunks.every(([,v])=>v.expiresAt.toMillis()>Date.now()))
  await code(web,{...form,staged:true,file:file.subarray(2100000).toString('base64')},200)
  assert.ok(mail.attachments[0].content.equals(file));assert.equal(counts.smtp,2)
  for(let i=0;i<10;i++)await call(web,form)
  await code(web,form,429)
+ const prefix='mailServer/v1/birthMailOperations/'
+ const ops=[...records].filter(([key])=>key.startsWith('mailServer/'))
+ assert.ok(ops.some(([,v])=>v.messageId)&&ops.some(([,v])=>v.sent)&&ops.some(([,v])=>v.count))
+ for(const [key,v] of ops){
+  assert.ok(key.startsWith(prefix))
+  assert.equal('expiresAt' in v,key.startsWith(prefix+'rate-'))
+ }
  console.log('PASS public: forced recipient, replyTo, spam, dedup, 5MB, exact attachment, rate')
 })

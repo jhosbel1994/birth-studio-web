@@ -60,7 +60,7 @@ module.exports=endpoint(async(req,b)=>{
  const attachments=file.length?[{filename:'Solicitud.'+validate(file),content:file,contentType:'application/octet-stream'}]:[]
  const smtp=require('nodemailer').createTransport({host,port:465,secure:true,auth:{user:from,pass},connectionTimeout:8000,socketTimeout:18000,disableFileAccess:true,disableUrlAccess:true})
  const batch=db.batch()
- batch.create(ref,{createdAt:new Date(),expiresAt:new Date(Date.now()+86400000)})
+ batch.create(ref,{createdAt:new Date()})
  if(b.staged)parts.forEach(p=>batch.delete(p))
  await batch.commit()
  const info=await smtp.sendMail({from:{name:'Birth Studio Publicidad',address:from},to:from,replyTo,
