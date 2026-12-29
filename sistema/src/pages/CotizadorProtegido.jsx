@@ -93,3 +93,11 @@ function CotizadorConSesion(){
   return <p role="status" className="p-4 text-sm">Abriendo el cotizador…</p>
 }
 export default function CotizadorProtegido(){return config?<CotizadorConSesion/>:<CotizadorActual/>}
+
+export async function revisarCorreo(cot,cliente,pdf){
+  const usuario=auth.currentUser
+  const {Vista}=await prepararRuntime({config:{"version":"v21-11cea2529e8b","sha256":"11cea2529e8b914dfcf346d77fd4a601ee496244e4148a58e89e3edb2fab0874"},usuario,
+    obtener:async(version,user)=>leerCotizadorPrivado({projectId:auth.app.options.projectId,version,token:await user.getIdToken()}),
+    hash,descomprimir,importar,activo:uid=>auth.currentUser?.uid===uid})
+  return Vista(cot,cliente,pdf,usuario)
+}
