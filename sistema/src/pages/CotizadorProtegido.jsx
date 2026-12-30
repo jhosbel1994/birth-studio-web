@@ -105,20 +105,46 @@ export async function revisarCorreo(cot,cliente,pdf){
 
 function factoryLED(M,o,Qr,_t,hH,b6,vW,xW){
  return function BirthLED(){
- const [state,set]=M.useState(null)
+
+ const [state,set]=M.useState(null),[attempt,retry]=M.useState(0)
  M.useEffect(()=>{
  let active=true,revision=0
  const off=Qr.onAuthStateChanged(user=>{
- const current=++revision;set(null);if(!user){set({});return}
+ const current=++revision
+ set(null)
+ if(!user){set({status:401});return}
  const alive=id=>active&&revision===current&&Qr.currentUser?.uid===id
+ let status=502
  hH({config:{"version":"v24-19e1daaaa5c9","sha256":"19e1daaaa5c9ca5416415df13ecfccc2211a24f6652d0a642e72b40867df9edc"},usuario:user,obtener:async(v,u)=>{
- const r=await fetch('/api/led-preview',{headers:{Authorization:'Bearer '+await u.getIdToken()},cache:'no-store'})
- if(!r.ok)throw Error()
- return (await r.json()).gzip
- },hash:b6,descomprimir:vW,importar:xW,activo:alive}).then(mod=>{if(alive(user.uid))set(mod)}).catch(()=>{if(alive(user.uid))set({})})
- });return ()=>{active=false;off()}
- },[])
- return state?.Vista?o.jsxs(M.Fragment,{children:[o.jsx('p',{role:'note',style:{background:'#fff2f3',padding:'10px 14px',color:'#92192b',fontSize:13,borderRadius:10,margin:'10px 12px'},children:'LED Lab · Versión de prueba. Estimaciones eléctricas preliminares. Calibración física pendiente. Verifica fichas y montaje con un instalador autorizado.'}),o.jsx('style',{children:state.css}),o.jsx(state.Vista,{PDF:_t})]}):o.jsx('p',{children:state?'LED Lab requiere una sesión autorizada de Google del equipo Birth. Vuelve a iniciar sesión o recarga la página.':'Cargando LED Lab…'})
+
+ for(const refresh of [false,true]){
+ status=503
+ const token=await u.getIdToken(refresh)
+ if(!alive(u.uid))throw Error()
+ const r=await fetch('/api/led-preview',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(24000)})
+ if(r.ok){status=502;return (await r.json()).gzip}
+ status=r.status
+ if(![401,403].includes(status))break
+ }
+ throw Error()
+ },hash:b6,descomprimir:vW,importar:xW,activo:alive}).then(mod=>{if(alive(user.uid))set(mod)}).catch(e=>{
+ if(alive(user.uid))set({status:e.code?.startsWith('auth/')&&e.code!=='auth/network-request-failed'?401:status})
+ })
+ },()=>{if(active)set({status:503})})
+ return ()=>{active=false;off()}
+ },[attempt])
+ if(state?.Vista)return o.jsxs(M.Fragment,{children:[o.jsx('p',{role:'note',style:{background:'#fff2f3',padding:'10px 14px',color:'#92192b',fontSize:13,borderRadius:10,margin:'10px 12px'},children:'LED Lab · Versión de prueba. Estimaciones eléctricas preliminares. Calibración física pendiente. Verifica fichas y montaje con un instalador autorizado.'}),o.jsx('style',{children:state.css}),o.jsx(state.Vista,{PDF:_t})]})
+ if(!state)return o.jsx('p',{children:'Comprobando sesión de Birth…'})
+ const message=state.status===401?'Sesión vencida. Inicia sesión de nuevo en Birth.':state.status===403?'La cuenta actual no tiene autorización de equipo. Comprueba qué cuenta de Google elegiste.':state.status===502?'No se pudo verificar el paquete de LED Lab.':'Servicio de LED Lab temporalmente no disponible.'
+ return o.jsxs('section',{style:{padding:24},children:[
+ o.jsx('p',{role:'alert',children:message+' ('+state.status+')'}),
+ o.jsx('button',{style:{padding:12},onClick:()=>retry(n=>n+1),children:'Reintentar'}),
+ [401,403].includes(state.status)&&o.jsx('button',{style:{padding:12},onClick:async()=>{
+ if(!confirm('¿Cerrar la sesión de Birth e iniciar de nuevo? Guarda antes cualquier cambio pendiente.'))return
+ await Qr.signOut()
+ sessionStorage.removeItem('BIRTH_LOGGED_IN')
+ location.reload()
+ },children:'Volver al inicio de sesión'})]})
  }
 }
 export const BirthLED=factoryLED(React,jsx,auth,jsPDF,prepararRuntime,hash,descomprimir,importar)
