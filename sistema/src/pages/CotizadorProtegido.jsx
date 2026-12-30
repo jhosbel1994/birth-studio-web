@@ -1,3 +1,4 @@
+import {jsPDF} from 'jspdf'
 import * as React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -101,3 +102,23 @@ export async function revisarCorreo(cot,cliente,pdf){
     hash,descomprimir,importar,activo:uid=>auth.currentUser?.uid===uid})
   return Vista(cot,cliente,pdf,usuario)
 }
+
+function factoryLED(M,o,Qr,_t,hH,b6,vW,xW){
+ return function BirthLED(){
+ const [state,set]=M.useState(null)
+ M.useEffect(()=>{
+ let active=true,revision=0
+ const off=Qr.onAuthStateChanged(user=>{
+ const current=++revision;set(null);if(!user){set({});return}
+ const alive=id=>active&&revision===current&&Qr.currentUser?.uid===id
+ hH({config:{"version":"v24-19e1daaaa5c9","sha256":"19e1daaaa5c9ca5416415df13ecfccc2211a24f6652d0a642e72b40867df9edc"},usuario:user,obtener:async(v,u)=>{
+ const r=await fetch('/api/led-preview',{headers:{Authorization:'Bearer '+await u.getIdToken()},cache:'no-store'})
+ if(!r.ok)throw Error()
+ return (await r.json()).gzip
+ },hash:b6,descomprimir:vW,importar:xW,activo:alive}).then(mod=>{if(alive(user.uid))set(mod)}).catch(()=>{if(alive(user.uid))set({})})
+ });return ()=>{active=false;off()}
+ },[])
+ return state?.Vista?o.jsxs(M.Fragment,{children:[o.jsx('p',{role:'note',style:{background:'#fff2f3',padding:'10px 14px',color:'#92192b',fontSize:13,borderRadius:10,margin:'10px 12px'},children:'LED Lab · Versión de prueba. Estimaciones eléctricas preliminares. Calibración física pendiente. Verifica fichas y montaje con un instalador autorizado.'}),o.jsx('style',{children:state.css}),o.jsx(state.Vista,{PDF:_t})]}):o.jsx('p',{children:state?'LED Lab requiere una sesión autorizada de Google del equipo Birth. Vuelve a iniciar sesión o recarga la página.':'Cargando LED Lab…'})
+ }
+}
+export const BirthLED=factoryLED(React,jsx,auth,jsPDF,prepararRuntime,hash,descomprimir,importar)

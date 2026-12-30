@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard'
 import Cotizador from './pages/CotizadorProtegido'
 import CosteoLetras from './pages/CosteoLetras'
 import Clientes from './pages/Clientes'
+import { BirthLED } from './pages/CotizadorProtegido'
 import Cotizaciones from './pages/Cotizaciones'
 import Contratos from './pages/Contratos'
 import Gastos from './pages/Gastos'
@@ -46,6 +47,7 @@ export default function App() {
         } />
         <Route path="costeo-letras" element={<CosteoLetras />} />
         <Route path="clientes" element={<Clientes />} />
+        <Route path="led-lab" element={<BirthLED />} />
         <Route path="cotizaciones" element={<Cotizaciones />} />
         <Route path="contratos" element={<Contratos />} />
         <Route path="gastos" element={<Gastos />} />
