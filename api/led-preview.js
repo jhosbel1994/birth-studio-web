@@ -3,12 +3,12 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  const {VERCEL_ENV:env,VERCEL_GIT_COMMIT_REF:branch}=process.env
  const production=env==='production'&&branch==='main'
- const preview=env==='preview'&&branch==='feature/led-pares'
+ const preview=env==='preview'&&branch==='feature/led-escala'
  if(req.method!=='GET'||!(production||preview))return res.status(404).end()
  const status=await access(req).catch(()=>503)
  if(status!==200)return res.status(status).end()
  try{
-  const data=require('../server/led-package.cjs').unpack(process.env.BIRTH_LED_V24,process.env.BIRTH_LED_V25,'a30bc173d4d8c84afaf9dbffe0a1fabbd74235bd3de0f77398d069ac46b5a62a')
+  const data=require('../server/led-package.cjs').unpack(process.env.BIRTH_LED_V24,process.env.BIRTH_LED_V25,'dc000f6260000748afc5a94a60e1f3d3392074d24337c2578b0ff7ad490d2d86')
   return res.status(200).json({payload:data.toString('base64')})
  }catch{return res.status(503).end()}
 }

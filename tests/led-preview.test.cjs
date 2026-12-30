@@ -42,7 +42,7 @@ test('LED endpoint protects package on production, preview and unrelated branche
  assert.equal(await get('POST'),404)
  env.VERCEL_ENV='preview'
  assert.equal(await get(),404)
- env.VERCEL_GIT_COMMIT_REF='feature/led-pares'
+ env.VERCEL_GIT_COMMIT_REF='feature/led-escala'
  assert.equal(await get(),401)
 })
 test('real verification module loads from CommonJS and denies a malformed token',async()=>{assert.equal(await access(req),401)})
