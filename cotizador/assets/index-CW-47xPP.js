@@ -4599,7 +4599,7 @@ Se registrará automáticamente el saldo pendiente hasta completar el 100% de la
  if(!user){set({status:401});return}
  const alive=id=>active&&revision===current&&Qr.currentUser?.uid===id
  let status=502
- hH({config:{"version":"v30-1bf690d31de2","sha256":"1bf690d31de22c827ffbc16ab08f047e00e4fd7b9908873e947dd7f5882d666c"},usuario:user,obtener:async(v,u)=>{
+ hH({config:{"version":"v31-a30bc173d4d8","sha256":"a30bc173d4d8c84afaf9dbffe0a1fabbd74235bd3de0f77398d069ac46b5a62a"},usuario:user,obtener:async(v,u)=>{
 
  for(const refresh of [false,true]){
  status=503
