@@ -115,7 +115,7 @@ function factoryLED(M,o,Qr,_t,hH,b6,vW,xW){
  if(!user){set({status:401});return}
  const alive=id=>active&&revision===current&&Qr.currentUser?.uid===id
  let status=502
- hH({config:{"version":"v24-19e1daaaa5c9","sha256":"19e1daaaa5c9ca5416415df13ecfccc2211a24f6652d0a642e72b40867df9edc"},usuario:user,obtener:async(v,u)=>{
+ hH({config:{"version":"v25-56e9944d9eb1","sha256":"56e9944d9eb19cb1ee15845b3d9203592d561ffaa42060c50d2e32b9bd04a182"},usuario:user,obtener:async(v,u)=>{
 
  for(const refresh of [false,true]){
  status=503
