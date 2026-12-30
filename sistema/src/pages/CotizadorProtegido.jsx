@@ -1,3 +1,4 @@
+import {jsPDF} from 'jspdf'
 import * as React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -101,3 +102,22 @@ export async function revisarCorreo(cot,cliente,pdf){
     hash,descomprimir,importar,activo:uid=>auth.currentUser?.uid===uid})
   return Vista(cot,cliente,pdf,usuario)
 }
+
+function factoryLED(M,o,Qr,_t,hH,b6,vW,xW){
+ return function BirthLED(){
+ const [state,set]=M.useState(null)
+ M.useEffect(()=>{
+ let active=true
+ const user=Qr.currentUser
+ const alive=id=>active&&Qr.currentUser?.uid===id
+ hH({config:{"version":"v24-19e1daaaa5c9","sha256":"19e1daaaa5c9ca5416415df13ecfccc2211a24f6652d0a642e72b40867df9edc"},usuario:user,obtener:async(v,u)=>{
+ const r=await fetch('/api/led-preview',{headers:{Authorization:'Bearer '+await u.getIdToken()},cache:'no-store'})
+ if(!r.ok)throw Error()
+ return (await r.json()).gzip
+ },hash:b6,descomprimir:vW,importar:xW,activo:alive}).then(mod=>{if(active)set(mod)}).catch(()=>{if(active)set({})})
+ return ()=>{active=false}
+ },[])
+ return state?.Vista?o.jsxs(M.Fragment,{children:[o.jsx('style',{children:state.css}),o.jsx(state.Vista,{PDF:_t})]}):o.jsx('p',{children:state?'LED Lab requiere la vista privada y sesión de equipo.':'Cargando LED Lab…'})
+ }
+}
+export const BirthLED=factoryLED(React,jsx,auth,jsPDF,prepararRuntime,hash,descomprimir,importar)
