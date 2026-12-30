@@ -10,3 +10,10 @@ test('private LED update reconstructs exact bytes or fails closed',()=>{
  assert.throws(()=>unpack(base,diff,'wrong'))
  assert.throws(()=>unpack('',diff,hash))
 })
+test('LED UTF-8 compact package preserves accented text and verifies content',()=>{
+ const base=gzipSync('ópera').toString('base64')
+ const diff=brotliCompressSync(JSON.stringify({s:[[0,2],'tica']})).toString('base64')
+ const hash=createHash('sha256').update('óptica').digest('hex')
+ assert.equal(unpack(base,diff,hash).toString(),'óptica')
+ assert.throws(()=>unpack(base,diff,'wrong'))
+})
