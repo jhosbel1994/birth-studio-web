@@ -4599,19 +4599,19 @@ Se registrará automáticamente el saldo pendiente hasta completar el 100% de la
  if(!user){set({status:401});return}
  const alive=id=>active&&revision===current&&Qr.currentUser?.uid===id
  let status=502
- hH({config:{"version":"v25-56e9944d9eb1","sha256":"56e9944d9eb19cb1ee15845b3d9203592d561ffaa42060c50d2e32b9bd04a182"},usuario:user,obtener:async(v,u)=>{
+ hH({config:{"version":"v25-8693f343fbf6","sha256":"8693f343fbf6dc4b5ac1f5cccd2888c6ea5de1fc9a3514423cc491d1776b627f"},usuario:user,obtener:async(v,u)=>{
 
  for(const refresh of [false,true]){
  status=503
  const token=await u.getIdToken(refresh)
  if(!alive(u.uid))throw Error()
  const r=await fetch('/api/led-preview',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(24000)})
- if(r.ok){status=502;return (await r.json()).gzip}
+ if(r.ok){status=502;return (await r.json()).payload}
  status=r.status
  if(![401,403].includes(status))break
  }
  throw Error()
- },hash:b6,descomprimir:vW,importar:xW,activo:alive}).then(mod=>{if(alive(user.uid))set(mod)}).catch(e=>{
+ },hash:b6,descomprimir:bytes=>JSON.parse(new TextDecoder().decode(bytes)),importar:xW,activo:alive}).then(mod=>{if(alive(user.uid))set(mod)}).catch(e=>{
  if(alive(user.uid))set({status:e.code?.startsWith('auth/')&&e.code!=='auth/network-request-failed'?401:status})
  })
  },()=>{if(active)set({status:503})})

@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict')
+const {createHash}=require('node:crypto')
+const {gzipSync,brotliCompressSync}=require('node:zlib')
+const {unpack}=require('../server/led-package.cjs')
+test('private LED update reconstructs exact bytes or fails closed',()=>{
+ const base=gzipSync('abc').toString('base64')
+ const diff=brotliCompressSync(JSON.stringify([[0,2],Buffer.from('d').toString('base64')])).toString('base64')
+ const hash=createHash('sha256').update('abd').digest('hex')
+ assert.equal(unpack(base,diff,hash).toString(),'abd')
+ assert.throws(()=>unpack(base,diff,'wrong'))
+ assert.throws(()=>unpack('',diff,hash))
+})
