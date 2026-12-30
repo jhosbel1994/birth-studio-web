@@ -4,7 +4,7 @@ const mail=require.resolve('../server/mail.cjs')
 let valid=false
 require.cache[mail]={exports:{authorize:async()=>{if(!valid)throw Error()}}}
 const handle=require('../api/led-preview.js')
-test('LED Lab only serves the protected preview to authorized team sessions',async()=>{
+test('LED Lab only serves the protected module to authorized team sessions',async()=>{
  const env=process.env
  const get=async(method='GET')=>{
   let result={}
@@ -25,4 +25,12 @@ test('LED Lab only serves the protected preview to authorized team sessions',asy
  assert.equal((await get('POST')).code,404)
  env.VERCEL_GIT_COMMIT_REF='main'
  assert.equal((await get()).code,404)
+ env.VERCEL_ENV='production'
+ valid=false
+ assert.equal((await get()).code,403)
+ valid=true
+ assert.equal((await get()).code,503)
+ env.BIRTH_LED_V24='prod-mock'
+ assert.equal((await get()).data.gzip,'prod-mock')
+ assert.equal((await get('POST')).code,404)
 })
