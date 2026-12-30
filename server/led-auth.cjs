@@ -1,9 +1,19 @@
 const projectId='birth-studio-cotizador'
-const {initializeApp,getApps}=require('firebase-admin/app')
-const {getAuth}=require('firebase-admin/auth')
-function verify(token){
- const app=getApps().find(app=>app.name==='led-session')||initializeApp({projectId},'led-session')
- return getAuth(app).verifyIdToken(token)
+let keys
+async function verify(token){
+ // Use native ESM for jose. The serverless CommonJS Firebase Admin dependency
+ // chain cannot require its ESM-only jose dependency in this deployment.
+ const {jwtVerify,createRemoteJWKSet}=await import('jose')
+ keys??=createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'))
+ const {payload}=await jwtVerify(token,keys,{
+  algorithms:['RS256'],issuer:'https://securetoken.google.com/'+projectId,audience:projectId,
+  requiredClaims:['exp','iat','auth_time','sub']
+ })
+ const now=Date.now()/1000
+ if(typeof payload.sub!=='string'||!payload.sub||payload.sub.length>128||
+    !Number.isFinite(payload.iat)||payload.iat>now||payload.auth_time>now||payload.aud!==projectId)
+    throw Object.assign(new Error('Invalid session'),{code:'auth/invalid-id-token'})
+ return {...payload,uid:payload.sub}
 }
 // The same settings read as Birth login, using the caller's Firebase ID token.
 // The field mask excludes the PIN. No administrative Firestore credentials.
@@ -14,7 +24,7 @@ async function access(req,check=verify,request=fetch){
  if(!key)return 503
  let claims
  try{claims=await check(token)}catch(e){
-  return ['auth/id-token-expired','auth/argument-error','auth/invalid-id-token','auth/id-token-revoked'].includes(e.code)?401:503
+  return /^(ERR_JWT_|ERR_JWS_|ERR_JOSE_ALG_NOT_ALLOWED|ERR_JWKS_NO_MATCHING_KEY)/.test(e.code)||['auth/id-token-expired','auth/argument-error','auth/invalid-id-token','auth/id-token-revoked'].includes(e.code)?401:503
  }
  if(!claims.uid||!claims.email_verified||claims.firebase?.sign_in_provider!=='google.com')return 403
  // Account lookup checks disabled/revoked sessions without requiring IAM user administration.
