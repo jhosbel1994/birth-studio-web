@@ -1,1 +1,1 @@
-export default {"version": "v34-ccf253423d7a", "sha256": "ccf253423d7a9caedf4f9dff78bd7e5a76580746b01efb1e36a11b9db71672e8"}
+export default {"version": "v34-505aedcf3968", "sha256": "505aedcf396852a8fa44fe0212d581051c273dbe3307b8e621f3f33d345f4629"}
